@@ -6,7 +6,7 @@
             <span class="sh-color-swatch mp-swatch" style="background:#@_selectedMaterial.ColorHex" aria-hidden="true"></span>
             <span class="mp-trigger-text">
                 <span class="fw-semibold">@_selectedMaterial.Brand @_selectedMaterial.ProductLabel</span>
-                <span class="text-muted">@(_selectedMaterial.ColorName ?? "#" + _selectedMaterial.ColorHex)</span>
+                <span class="text-muted">@Details(_selectedMaterial)</span>
             </span>
         }
         else
@@ -40,7 +40,8 @@
                                 <span class="sh-color-swatch mp-swatch-lg" style="background:#@m.ColorHex" aria-hidden="true"></span>
                                 <span class="mp-item-text">
                                     <span class="fw-semibold">@m.Brand @m.ProductLabel</span>
-                                    <span class="small text-muted">@(m.ColorName ?? $"#{m.ColorHex}")</span>
+                                    <span class="small text-muted">@Details(m)</span>
+                                    @Traits(m)
                                 </span>
                                 <i class="bi bi-star-fill mp-star" aria-hidden="true"></i>
                             </button>
@@ -68,12 +69,13 @@
                             <span class="mp-item-text">
                                 <span class="fw-semibold">@m.Brand @m.ProductLabel</span>
                                 <span class="small text-muted">
-                                    @(m.ColorName ?? $"#{m.ColorHex}")
+                                    @Details(m)
                                     @if (m.MinTempCelsius > 0 || m.MaxTempCelsius > 0)
                                     {
                                         <span> · @m.MinTempCelsius–@m.MaxTempCelsius °C</span>
                                     }
                                 </span>
+                                @Traits(m)
                             </span>
                             @if (m.Id == Value)
                             {
@@ -86,3 +88,22 @@
         </div>
     }
 </div>
+
+@code {
+    /// <summary>Colour name, hex code and filament width.</summary>
+    private static string Details(FilamentMaterialDto m) => string.Join(" · ",
+        new[] { m.ColorName, $"#{m.ColorHex.ToUpperInvariant()}", $"{m.DiameterMm:0.00} mm" }.Where(p => !string.IsNullOrWhiteSpace(p)));
+
+    private RenderFragment Traits(FilamentMaterialDto m) =>
+        @<text>
+            @if (m.Traits.Count > 0)
+            {
+                <span class="mp-traits">
+                    @foreach (var trait in m.Traits)
+                    {
+                        <span class="sh-chip sh-chip-sm">@L.Trait(trait)</span>
+                    }
+                </span>
+            }
+        </text>;
+}

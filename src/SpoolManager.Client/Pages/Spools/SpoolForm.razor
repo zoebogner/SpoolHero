@@ -91,10 +91,18 @@ else
                     {
                         <span class="sh-chip sh-chip-sm">@L["spool.weigh.tare"]: @_selectedMaterial.SpoolWeightGrams g</span>
                     }
-                    <span class="sh-chip sh-chip-sm">@_selectedMaterial.DiameterMm.ToString("0.##") mm</span>
+                    <span class="sh-chip sh-chip-sm">
+                        <span class="sh-color-swatch" style="background:#@_selectedMaterial.ColorHex" aria-hidden="true"></span>
+                        @(string.IsNullOrWhiteSpace(_selectedMaterial.ColorName) ? "" : $"{_selectedMaterial.ColorName} · ")#@_selectedMaterial.ColorHex.ToUpperInvariant()
+                    </span>
+                    <span class="sh-chip sh-chip-sm">@_selectedMaterial.DiameterMm.ToString("0.00") mm</span>
                     @if (_selectedMaterial.MinTempCelsius > 0 || _selectedMaterial.MaxTempCelsius > 0)
                     {
                         <span class="sh-chip sh-chip-sm">@L.Format("spool.chip.nozzle", $"{_selectedMaterial.MinTempCelsius}–{_selectedMaterial.MaxTempCelsius}")</span>
+                    }
+                    @foreach (var trait in _selectedMaterial.Traits)
+                    {
+                        <span class="sh-chip sh-chip-sm sh-chip-accent">@L.Trait(trait)</span>
                     }
                 </div>
             }

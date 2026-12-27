@@ -28,6 +28,8 @@ public class FilamentMaterialDto
     public int ReorderClickCount { get; set; }
     public string? OfdFilamentId { get; set; }
     public string? OfdVariantId { get; set; }
+    /// <summary>Trait keys from OFD, e.g. "high_flow".</summary>
+    public List<string> Traits { get; set; } = [];
     /// <summary>True for materials of the global database (no project), read-only for projects.</summary>
     public bool IsGlobal { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -94,6 +96,8 @@ public class CreateMaterialRequest
     public string? ReorderUrl { get; set; }
     public decimal? PricePerKg { get; set; }
     public bool IsPublic { get; set; }
+    /// <summary>Only used on creation, so that a cloned material keeps its traits.</summary>
+    public List<string> Traits { get; set; } = [];
 }
 
 public class UpdateMaterialRequest : CreateMaterialRequest { }

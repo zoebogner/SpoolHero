@@ -1,3 +1,4 @@
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services;
@@ -22,6 +23,7 @@ public static class OfdMaterialMerger
             DiameterMm = 1.75m,
             DensityGCm3 = v.Density,
             DryTempCelsius = v.DryTemp,
+            Traits = MaterialTraits.Serialize(v.Traits),
             IsPublic = true,
             OfdFilamentId = v.FilamentId,
             OfdVariantId = v.Id,
@@ -37,16 +39,18 @@ public static class OfdMaterialMerger
     /// </summary>
     public static bool Fill(FilamentMaterial m, OfdVariant v)
     {
-        var before = (m.ProductName, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+        var before = (m.ProductName, m.Traits, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
 
         if (string.IsNullOrWhiteSpace(m.ProductName))
             m.ProductName = v.ProductName;
+        // Not editable in SpoolHero, so OFD is always right.
+        m.Traits = MaterialTraits.Serialize(v.Traits);
 
         m.OfdFilamentId = v.FilamentId;
         m.OfdVariantId = v.Id;
         m.OfdVariantUuid = v.Uuid ?? m.OfdVariantUuid;
 
-        return before != (m.ProductName, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+        return before != (m.ProductName, m.Traits, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
     }
 
     /// <summary>

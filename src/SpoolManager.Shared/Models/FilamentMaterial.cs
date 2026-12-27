@@ -28,6 +28,8 @@ public class FilamentMaterial
     public string? OfdVariantId { get; set; }
     /// <summary>OFD's permanent id. Unlike OfdVariantId it survives renames in OFD.</summary>
     public string? OfdVariantUuid { get; set; }
+    /// <summary>OFD trait keys such as "high_flow", comma separated (see MaterialTraits).</summary>
+    public string? Traits { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

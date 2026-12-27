@@ -54,6 +54,7 @@ public class OfdSyncService : IOfdSyncService
                 // Only the columns a sync may change, so that clicks and edits made meanwhile are kept.
                 await _db.FilamentMaterials.Where(m => m.Id == material.Id)
                     .Set(m => m.ProductName, material.ProductName)
+                    .Set(m => m.Traits, material.Traits)
                     .Set(m => m.OfdFilamentId, material.OfdFilamentId)
                     .Set(m => m.OfdVariantId, material.OfdVariantId)
                     .Set(m => m.OfdVariantUuid, material.OfdVariantUuid)

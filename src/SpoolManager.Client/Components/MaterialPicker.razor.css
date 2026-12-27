@@ -65,5 +65,7 @@
 .mp-item.mp-selected { background: var(--sh-accent-soft); }
 .mp-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .mp-item-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-item-text > .text-muted { white-space: normal; }
+.mp-item-text > .mp-traits { display: flex; flex-wrap: wrap; gap: .3rem; padding-top: .25rem; white-space: normal; }
 .mp-star { color: var(--sh-warn); }
 .mp-check { color: var(--sh-accent-text); font-size: 1.1rem; }
