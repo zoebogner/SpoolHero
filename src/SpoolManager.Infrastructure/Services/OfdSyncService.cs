@@ -59,6 +59,7 @@ public class OfdSyncService : IOfdSyncService
                     .Set(m => m.WeightGrams, material.WeightGrams)
                     .Set(m => m.SpoolWeightGrams, material.SpoolWeightGrams)
                     .Set(m => m.SizeOptions, material.SizeOptions)
+                    .Set(m => m.DiameterMm, material.DiameterMm)
                     .Set(m => m.OfdFilamentId, material.OfdFilamentId)
                     .Set(m => m.OfdVariantId, material.OfdVariantId)
                     .Set(m => m.OfdVariantUuid, material.OfdVariantUuid)

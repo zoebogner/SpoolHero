@@ -6,11 +6,12 @@ namespace SpoolManager.Infrastructure.Services;
 /// <summary>Decides how OFD data ends up in SpoolHero's global materials.</summary>
 public static class OfdMaterialMerger
 {
-    private const decimal DefaultDiameter = 1.75m;
+    /// <summary>"3 mm" filament is sold as 2.85 mm, so widths this close mean the same filament.</summary>
+    private const decimal SameWidthToleranceMm = 0.2m;
 
     public static FilamentMaterial Create(OfdVariant v)
     {
-        var sizes = v.SizesFor(DefaultDiameter);
+        var sizes = v.Sizes;
         return new FilamentMaterial
         {
             Id = Guid.NewGuid(),
@@ -23,7 +24,7 @@ public static class OfdMaterialMerger
             MinTempCelsius = v.MinTemp,
             MaxTempCelsius = v.MaxTemp,
             BedTempCelsius = v.BedTemp,
-            DiameterMm = DefaultDiameter,
+            DiameterMm = v.DiameterMm,
             // With several sizes the weight belongs to the individual spool, not to the material.
             WeightGrams = sizes.Count == 1 ? sizes[0].WeightGrams : null,
             SpoolWeightGrams = sizes.Count == 1 ? sizes[0].SpoolWeightGrams : null,
@@ -46,16 +47,23 @@ public static class OfdMaterialMerger
     /// </summary>
     public static bool Fill(FilamentMaterial m, OfdVariant v)
     {
-        var before = (m.ProductName, m.Traits, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions,
+        var before = (m.ProductName, m.Traits, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions, m.DiameterMm,
             m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+
+        // Earlier imports stored 1.75 mm for everything, even for filament that only exists in 2.85 mm.
+        // Such rows have no UUID yet, so this correction happens once.
+        if (IsLegacy(m) && m.DiameterMm == OfdCatalog.DefaultDiameterMm)
+            m.DiameterMm = v.DiameterMm;
 
         if (string.IsNullOrWhiteSpace(m.ProductName))
             m.ProductName = v.ProductName;
         // Not editable in SpoolHero, so OFD is always right.
         m.Traits = MaterialTraits.Serialize(v.Traits);
 
-        var sizes = v.SizesFor(m.DiameterMm);
-        m.SizeOptions = SpoolSizes.Serialize(sizes);
+        var sizes = v.Sizes;
+        // Keep the known sizes if OFD no longer lists this width.
+        if (sizes.Count > 0)
+            m.SizeOptions = SpoolSizes.Serialize(sizes);
         if (m.WeightGrams is not > 0 && sizes.Count == 1)
             m.WeightGrams = sizes[0].WeightGrams;
         if (m.SpoolWeightGrams is not > 0)
@@ -65,47 +73,50 @@ public static class OfdMaterialMerger
         m.OfdVariantId = v.Id;
         m.OfdVariantUuid = v.Uuid ?? m.OfdVariantUuid;
 
-        return before != (m.ProductName, m.Traits, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions,
+        return before != (m.ProductName, m.Traits, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions, m.DiameterMm,
             m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
     }
 
     /// <summary>
     /// Pairs every variant with the material it was imported as, if there is one. A material is used at most once.
-    /// The permanent UUID wins, then the derived id, then UUIDs that OFD merged into this variant.
+    /// The permanent UUID wins, then the derived id, then UUIDs that OFD merged into this variant, always in the
+    /// same width. Materials whose width OFD does not list are kept and only paired to fill in missing details.
     /// </summary>
     public static List<(OfdVariant Variant, FilamentMaterial? Existing)> Match(
         IReadOnlyList<OfdVariant> variants, IReadOnlyList<FilamentMaterial> existing)
     {
-        var byUuid = Index(existing, m => m.OfdVariantUuid);
-        var byId = Index(existing, m => m.OfdVariantId);
+        var byUuid = existing.Where(m => !string.IsNullOrEmpty(m.OfdVariantUuid)).ToLookup(m => m.OfdVariantUuid!);
+        var byId = existing.Where(m => !string.IsNullOrEmpty(m.OfdVariantId)).ToLookup(m => m.OfdVariantId!);
         var used = new HashSet<Guid>();
         var result = new FilamentMaterial?[variants.Count];
 
-        void Pass(Func<OfdVariant, IEnumerable<string?>> keys, Dictionary<string, FilamentMaterial> index)
+        void Pass(Func<OfdVariant, IEnumerable<FilamentMaterial>> candidates)
         {
             for (var i = 0; i < variants.Count; i++)
             {
-                if (result[i] != null)
-                    continue;
-                foreach (var key in keys(variants[i]))
-                {
-                    if (key == null || !index.TryGetValue(key, out var m) || !used.Add(m.Id))
-                        continue;
-                    result[i] = m;
-                    break;
-                }
+                result[i] ??= candidates(variants[i]).FirstOrDefault(m => !used.Contains(m.Id));
+                if (result[i] is { } match)
+                    used.Add(match.Id);
             }
         }
 
-        Pass(v => [v.Uuid], byUuid);
-        Pass(v => [v.Id], byId);
-        Pass(v => v.MovedFrom, byUuid);
+        IEnumerable<FilamentMaterial> Same(OfdVariant v) =>
+            (v.Uuid == null ? [] : byUuid[v.Uuid]).Concat(byId[v.Id]);
 
-        return variants.Select((v, i) => (v, result[i])).ToList();
+        Pass(v => Same(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => v.MovedFrom.SelectMany(id => byUuid[id]).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Same(v).Where(m => Math.Abs(m.DiameterMm - v.DiameterMm) <= SameWidthToleranceMm
+            || IsLegacy(m) && m.DiameterMm == OfdCatalog.DefaultDiameterMm));
+
+        var pairs = variants.Select((v, i) => (Variant: v, Existing: result[i])).ToList();
+        foreach (var v in variants.DistinctBy(v => v.Id))
+        {
+            foreach (var m in Same(v).Where(m => used.Add(m.Id)))
+                pairs.Add((v with { DiameterMm = m.DiameterMm, Sizes = [] }, m));
+        }
+        return pairs;
     }
 
-    private static Dictionary<string, FilamentMaterial> Index(IEnumerable<FilamentMaterial> materials, Func<FilamentMaterial, string?> key) =>
-        materials.Where(m => !string.IsNullOrEmpty(key(m)))
-            .GroupBy(m => key(m)!)
-            .ToDictionary(g => g.Key, g => g.First());
+    /// <summary>Imported before SpoolHero stored OFD's permanent id.</summary>
+    private static bool IsLegacy(FilamentMaterial m) => string.IsNullOrEmpty(m.OfdVariantUuid);
 }

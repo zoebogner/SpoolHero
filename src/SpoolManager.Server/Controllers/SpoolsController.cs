@@ -259,6 +259,7 @@ public class SpoolsController : ControllerBase
         FilamentMaterialId = s.FilamentMaterialId,
         MaterialType = s.FilamentMaterial?.Type ?? string.Empty,
         MaterialProductName = s.FilamentMaterial?.ProductName,
+        MaterialDiameterMm = s.FilamentMaterial?.DiameterMm ?? 1.75m,
         MaterialBrand = s.FilamentMaterial?.Brand ?? string.Empty,
         MaterialColorHex = s.FilamentMaterial?.ColorHex ?? "FFFFFF",
         MaterialColorName = s.FilamentMaterial?.ColorName,

@@ -68,7 +68,10 @@ else
                 <span class="sh-chip">@s.MaterialLabel</span>
                 @if (_material != null)
                 {
-                    <span class="sh-chip">@_material.DiameterMm.ToString("0.##") mm</span>
+                    @if (MaterialNames.WidthSuffix(_material.DiameterMm).Length == 0)
+                    {
+                        <span class="sh-chip">@_material.DiameterMm.ToString("0.##") mm</span>
+                    }
                     @if (_material.MinTempCelsius > 0 || _material.MaxTempCelsius > 0)
                     {
                         <span class="sh-chip"><i class="bi bi-thermometer-high" aria-hidden="true"></i>@L.Format("spool.chip.nozzle", $"{_material.MinTempCelsius}–{_material.MaxTempCelsius}")</span>

@@ -34,6 +34,7 @@ public class OpenSpoolService : IOpenSpoolService
             Subtype = material.ProductVariant(),
             ColorHex = NearestOpenSpoolHex(material.ColorHex),
             Brand = material.Brand,
+            Diameter = material.DiameterMm is > 0 and not 1.75m ? material.DiameterMm : null,
             MinTemp = material.MinTempCelsius,
             MaxTemp = material.MaxTempCelsius,
             SmSpoolId = spoolId?.ToString(),
@@ -102,6 +103,7 @@ public class OpenSpoolService : IOpenSpoolService
                 Type = payload.Type ?? string.Empty,
                 ColorHex = payload.ColorHex ?? "FFFFFF",
                 Brand = payload.Brand ?? string.Empty,
+                DiameterMm = payload.Diameter ?? 1.75m,
                 MinTempCelsius = payload.MinTemp ?? 0,
                 MaxTempCelsius = payload.MaxTemp ?? 0
             };
@@ -213,6 +215,8 @@ public class OpenSpoolService : IOpenSpoolService
         public string? Subtype { get; set; }
         public string? ColorHex { get; set; }
         public string? Brand { get; set; }
+        // Only written if it is not 1.75 mm, which readers assume.
+        public decimal? Diameter { get; set; }
         public int? MinTemp { get; set; }
         public int? MaxTemp { get; set; }
         [JsonPropertyName("_sm_spool_id")]

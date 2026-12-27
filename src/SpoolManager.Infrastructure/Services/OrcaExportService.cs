@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using SpoolManager.Shared.DTOs.Materials;
+using SpoolManager.Shared.Helpers;
 
 namespace SpoolManager.Infrastructure.Services;
 
@@ -114,7 +115,7 @@ public partial class OrcaExportService : IOrcaExportService
 
     private static string BuildPresetName(FilamentMaterialDto material)
     {
-        var name = material.FullName;
+        var name = material.FullName + MaterialNames.WidthSuffix(material.DiameterMm);
         if (!string.IsNullOrWhiteSpace(material.ColorName))
             name += $" - {material.ColorName}";
         return name;

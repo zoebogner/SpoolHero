@@ -9,6 +9,7 @@ using SpoolManager.Shared.DTOs.Spools;
 using SpoolManager.Shared.DTOs.Storage;
 using SpoolManager.Shared.DTOs.Tags;
 using SpoolManager.Shared.Helpers;
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -161,9 +162,14 @@ public partial class SpoolForm
                     candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
                         $"api/materials/search?q={Uri.EscapeDataString($"{brand} {type}".Trim())}&limit=250") ?? [];
 
+                // Tags without a width are for 1.75 mm, which is what the tag formats assume.
+                var width = root.TryGetProperty("diameter", out var dia)
+                    && decimal.TryParse(dia.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var mm) ? mm : 1.75m;
+
                 // Products that are exactly the one on the tag first; without a subtype that is the plain type.
                 candidates = [.. candidates.OrderByDescending(m =>
-                    string.Equals(MaterialNames.Variant(m.Brand, m.Type, m.ProductName) ?? "", subtype ?? "", StringComparison.OrdinalIgnoreCase))];
+                    string.Equals(MaterialNames.Variant(m.Brand, m.Type, m.ProductName) ?? "", subtype ?? "", StringComparison.OrdinalIgnoreCase))
+                    .ThenBy(m => Math.Abs(m.DiameterMm - width))];
 
                 var match = candidates.FirstOrDefault(m =>
                     string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&

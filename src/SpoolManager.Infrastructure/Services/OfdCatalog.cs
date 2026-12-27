@@ -5,7 +5,10 @@ using SpoolManager.Shared.DTOs.Materials;
 
 namespace SpoolManager.Infrastructure.Services;
 
-/// <summary>One colour variant of the Open Filament Database with everything SpoolHero uses from it.</summary>
+/// <summary>
+/// One colour variant of the Open Filament Database in one filament width, with everything SpoolHero uses from it.
+/// Widths are not interchangeable, so a variant sold in 1.75 and 2.85 mm counts twice.
+/// </summary>
 public sealed record OfdVariant
 {
     public required string Id { get; init; }
@@ -23,18 +26,16 @@ public sealed record OfdVariant
     public decimal? Density { get; init; }
     public int? DryTemp { get; init; }
     public IReadOnlyList<string> Traits { get; init; } = [];
-    /// <summary>Available spool sizes by filament diameter in mm.</summary>
-    public IReadOnlyDictionary<decimal, List<SpoolSizeOption>> SizesByDiameter { get; init; } =
-        new Dictionary<decimal, List<SpoolSizeOption>>();
-
-    public List<SpoolSizeOption> SizesFor(decimal diameter) =>
-        SizesByDiameter.TryGetValue(diameter, out var sizes) ? sizes : [];
+    public decimal DiameterMm { get; init; } = OfdCatalog.DefaultDiameterMm;
+    /// <summary>Spool sizes sold in this width.</summary>
+    public IReadOnlyList<SpoolSizeOption> Sizes { get; init; } = [];
 }
 
 /// <summary>Turns the OFD CSV exports into <see cref="OfdVariant"/>s.</summary>
 public static class OfdCatalog
 {
     public const int MaxProductNameLength = 200;
+    public const decimal DefaultDiameterMm = 1.75m;
 
     public static List<OfdVariant> Parse(string brandsCsv, string filamentsCsv, string variantsCsv, string sizesCsv)
     {
@@ -50,7 +51,7 @@ public static class OfdCatalog
                 continue;
 
             var colorHex = (variant.GetValueOrDefault("color_hex") ?? string.Empty).TrimStart('#');
-            result.Add(new OfdVariant
+            var item = new OfdVariant
             {
                 Id = variant["id"],
                 Uuid = NullIfEmpty(variant.GetValueOrDefault("uuid")),
@@ -66,9 +67,14 @@ public static class OfdCatalog
                 BedTemp = ParseInt(filament.GetValueOrDefault("max_bed_temperature")),
                 Density = ParseDecimal(filament.GetValueOrDefault("density")),
                 DryTemp = ParseInt(filament.GetValueOrDefault("max_dry_temperature")),
-                Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits")),
-                SizesByDiameter = BuildSizes(sizes[variant["id"]])
-            });
+                Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits"))
+            };
+
+            var widths = BuildSizes(sizes[variant["id"]]);
+            if (widths.Count == 0)
+                result.Add(item);
+            foreach (var (diameter, options) in widths.OrderBy(w => w.Key))
+                result.Add(item with { DiameterMm = diameter, Sizes = options });
         }
         return result;
     }
@@ -106,7 +112,7 @@ public static class OfdCatalog
         rows.Select(r => new
             {
                 Weight = ParseInt(r.GetValueOrDefault("filament_weight")),
-                Diameter = ParseDecimal(r.GetValueOrDefault("diameter")) ?? 1.75m,
+                Diameter = ParseDecimal(r.GetValueOrDefault("diameter")) ?? DefaultDiameterMm,
                 Tare = IsRefill(r) ? null : ParseInt(r.GetValueOrDefault("empty_spool_weight"))
             })
             .Where(s => s.Weight is > 0)
