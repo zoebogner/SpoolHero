@@ -327,7 +327,6 @@ public class MaterialsController : ControllerBase
         Notes = m.Notes, ReorderUrl = m.ReorderUrl, PricePerKg = m.PricePerKg,
         IsPublic = m.IsPublic, ReorderClickCount = m.ReorderClickCount,
         OfdFilamentId = m.OfdFilamentId, OfdVariantId = m.OfdVariantId,
-        SizeOptions = SpoolSizes.Parse(m.SizeOptions),
         IsGlobal = m.ProjectId == null,
         CreatedAt = m.CreatedAt, UpdatedAt = m.UpdatedAt
     };
@@ -340,7 +339,6 @@ public class MaterialsController : ControllerBase
         BedTempCelsius = d.BedTempCelsius, DensityGCm3 = d.DensityGCm3,
         DryTempCelsius = d.DryTempCelsius, DryTimeHours = d.DryTimeHours,
         Notes = d.Notes, ReorderUrl = d.ReorderUrl, PricePerKg = d.PricePerKg,
-        SizeOptions = SpoolSizes.Serialize(d.SizeOptions),
         IsPublic = d.IsPublic
     };
 }

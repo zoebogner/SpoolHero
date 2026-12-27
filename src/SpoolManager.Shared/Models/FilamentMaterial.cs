@@ -28,8 +28,6 @@ public class FilamentMaterial
     public string? OfdVariantId { get; set; }
     /// <summary>OFD's permanent id. Unlike OfdVariantId it survives renames in OFD.</summary>
     public string? OfdVariantUuid { get; set; }
-    /// <summary>Spool sizes this material is sold in, as JSON (see SpoolSizes).</summary>
-    public string? SizeOptions { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

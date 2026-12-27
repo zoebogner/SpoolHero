@@ -120,7 +120,6 @@ public class AdminController : ControllerBase
         Notes = m.Notes, ReorderUrl = m.ReorderUrl, PricePerKg = m.PricePerKg,
         IsPublic = m.IsPublic, ReorderClickCount = m.ReorderClickCount,
         OfdFilamentId = m.OfdFilamentId, OfdVariantId = m.OfdVariantId,
-        SizeOptions = SpoolSizes.Parse(m.SizeOptions),
         CreatedAt = m.CreatedAt, UpdatedAt = m.UpdatedAt
     };
 

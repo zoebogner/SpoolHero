@@ -97,7 +97,6 @@ public static class SpoolManagerMappings
             .Property(x => x.OfdFilamentId).HasColumnName("ofd_filament_id")
             .Property(x => x.OfdVariantId).HasColumnName("ofd_variant_id")
             .Property(x => x.OfdVariantUuid).HasColumnName("ofd_variant_uuid")
-            .Property(x => x.SizeOptions).HasColumnName("size_options")
             .Property(x => x.CreatedAt).HasColumnName("created_at")
             .Property(x => x.UpdatedAt).HasColumnName("updated_at");
 
@@ -196,7 +195,6 @@ public static class SpoolManagerMappings
             .Property(x => x.Notes).HasColumnName("notes")
             .Property(x => x.OwnerName).HasColumnName("owner_name")
             .Property(x => x.EmptySpoolWeightGrams).HasColumnName("empty_spool_weight_grams")
-            .Property(x => x.NominalWeightGrams).HasColumnName("nominal_weight_grams")
             .Property(x => x.LowSpoolNotifiedAt).HasColumnName("low_spool_notified_at")
             .Property(x => x.CreatedAt).HasColumnName("created_at")
             .Property(x => x.UpdatedAt).HasColumnName("updated_at")

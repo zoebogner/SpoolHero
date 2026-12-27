@@ -290,7 +290,7 @@ public partial class SpoolList : IDisposable
             g.First().MaterialBrand, g.First().MaterialType, g.First().MaterialLabel, g.First().MaterialColorHex, g.First().MaterialColorName,
             [.. g.OrderBy(s => s.RemainingPercent)],
             g.Sum(s => s.RemainingWeightGrams),
-            g.Sum(s => (decimal)(s.FullWeightGrams ?? 0))))
+            g.Sum(s => (decimal)(s.MaterialWeightGrams ?? 0))))
         .GroupBy(m => m.Type.Trim().ToUpperInvariant())
         .Select(g => new TypeSection(g.First().Type, [.. g.OrderBy(m => m.Brand).ThenBy(m => m.Label).ThenBy(m => m.ColorName)]))
         .OrderByDescending(s => s.SpoolCount).ThenBy(s => s.Type)];
@@ -349,8 +349,7 @@ public partial class SpoolList : IDisposable
             ReorderUrl = spool.ReorderUrl,
             Notes = spool.Notes,
             OwnerName = spool.OwnerName,
-            EmptySpoolWeightGrams = spool.EmptySpoolWeightGrams,
-            NominalWeightGrams = spool.NominalWeightGrams
+            EmptySpoolWeightGrams = spool.EmptySpoolWeightGrams
         });
         if (resp.IsSuccessStatusCode)
             await ReloadAsync();

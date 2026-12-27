@@ -1,5 +1,4 @@
 using SpoolManager.Infrastructure.Services;
-using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Tests;
@@ -11,9 +10,8 @@ public class OfdImportTests
         "id,brand_id,name,material,density,max_print_temperature,min_print_temperature\n" +
         "f1,b1,RAPID PETG,PETG,1.29,250,220\n";
 
-    private static List<OfdVariant> Parse(string variantRows, string sizeRows) => OfdCatalog.Parse(Brands, Filaments,
-        "id,uuid,filament_id,name,color_hex,moved_from\n" + variantRows,
-        "id,variant_id,filament_weight,diameter,empty_spool_weight,container_material,spool_refill\n" + sizeRows);
+    private static List<OfdVariant> Parse(string variantRows) => OfdCatalog.Parse(Brands, Filaments,
+        "id,uuid,filament_id,name,color_hex,moved_from\n" + variantRows);
 
     private static FilamentMaterial Imported(string variantId, string? uuid = null) => new()
     {
@@ -30,64 +28,22 @@ public class OfdImportTests
     }
 
     [Fact]
-    public void Single_size_becomes_the_material_weight()
-    {
-        var m = OfdMaterialMerger.Create(Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,1000,1.75,153,,\n")));
-        Assert.Equal("RAPID PETG", m.ProductName);
-        Assert.Equal((1000, 153), (m.WeightGrams, m.SpoolWeightGrams));
-        Assert.Equal("u1", m.OfdVariantUuid);
-    }
-
-    [Fact]
-    public void Several_sizes_are_offered_instead_of_guessed()
-    {
-        var m = OfdMaterialMerger.Create(Assert.Single(Parse("v1,u1,f1,Black,#000000,\n",
-            "s1,v1,3000,1.75,317,,\ns2,v1,250,1.75,60,,\ns3,v1,1000,1.75,153,,\ns4,v1,1000,1.75,,refill,\ns5,v1,2300,2.85,,,\n")));
-        Assert.Null(m.WeightGrams);
-        Assert.Equal([(250, 60), (1000, 153), (3000, 317)],
-            SpoolSizes.Parse(m.SizeOptions).Select(s => (s.WeightGrams, s.SpoolWeightGrams)));
-    }
-
-    [Fact]
-    public void Contradicting_empty_weights_are_left_out()
-    {
-        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,1000,1.75,153,,\ns2,v1,1000,1.75,216,,\n"));
-        Assert.Null(Assert.Single(v.SizesFor(1.75m)).SpoolWeightGrams);
-    }
-
-    [Fact]
     public void Existing_material_is_filled_in_once_and_keeps_admin_values()
     {
-        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,1000,1.75,153,,\n"));
+        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n"));
         var m = Imported("v1");
         m.ProductName = "My name";
-        m.WeightGrams = 750;
 
         Assert.True(OfdMaterialMerger.Fill(m, v));
         Assert.Equal("My name", m.ProductName);
-        Assert.Equal(750, m.WeightGrams);
-        Assert.Null(m.SpoolWeightGrams);
         Assert.False(OfdMaterialMerger.Fill(m, v));
-    }
-
-    [Fact]
-    public void Wrong_diameter_of_old_imports_is_corrected_once()
-    {
-        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n"));
-        var m = Imported("v1");
-        OfdMaterialMerger.Fill(m, v);
-        Assert.Equal((2.85m, 2300), (m.DiameterMm, m.WeightGrams));
-
-        m.DiameterMm = 1.75m;
-        OfdMaterialMerger.Fill(m, v);
-        Assert.Equal(1.75m, m.DiameterMm);
     }
 
     [Fact]
     public void Renamed_variant_is_found_by_its_permanent_id()
     {
         var m = Imported("old-id", "u1");
-        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("new-id,u1,f1,Black,#000000,\n", ""), [m]));
+        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("new-id,u1,f1,Black,#000000,\n"), [m]));
         Assert.Same(m, match);
         OfdMaterialMerger.Fill(m, v);
         Assert.Equal("new-id", m.OfdVariantId);
@@ -96,7 +52,7 @@ public class OfdImportTests
     [Fact]
     public void Merged_variant_takes_over_the_old_material_only_if_it_has_none()
     {
-        var variants = Parse("v1,u1,f1,Black,#000000,\"[\"\"u0\"\"]\"\n", "");
+        var variants = Parse("v1,u1,f1,Black,#000000,\"[\"\"u0\"\"]\"\n");
         var old = Imported("v0", "u0");
         var current = Imported("v1", "u1");
 

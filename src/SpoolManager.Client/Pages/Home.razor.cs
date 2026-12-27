@@ -127,7 +127,7 @@ public partial class Home : IDisposable
                 g.First().MaterialType,
                 [.. g.OrderBy(s => s.RemainingPercent)],
                 g.Sum(s => s.RemainingWeightGrams),
-                g.Sum(s => (decimal)(s.FullWeightGrams ?? 0)),
+                g.Sum(s => (decimal)(s.MaterialWeightGrams ?? 0)),
                 g.Count(SpoolUi.IsLow)))
             .OrderByDescending(g => g.Spools.Count).ThenBy(g => g.Type)];
 

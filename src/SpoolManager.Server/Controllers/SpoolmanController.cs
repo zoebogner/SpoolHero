@@ -66,7 +66,7 @@ public class SpoolmanController : ControllerBase
         else
             return BadRequest(new { message = "Either use_weight or use_length must be specified." });
 
-        await _spools.ApplyUsageAsync(spool.Id, usedGrams, SpoolmanMapper.GetFullWeight(spool) ?? 0);
+        await _spools.ApplyUsageAsync(spool.Id, usedGrams, spool.FilamentMaterial?.WeightGrams ?? 0);
 
         var updated = await _spools.GetBySpoolmanIdAsync(id, ProjectId);
         var response = SpoolmanMapper.ToSpool(updated!);

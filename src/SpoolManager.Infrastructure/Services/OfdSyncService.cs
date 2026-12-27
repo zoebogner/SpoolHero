@@ -32,8 +32,7 @@ public class OfdSyncService : IOfdSyncService
         var variants = OfdCatalog.Parse(
             await _http.GetStringAsync($"{BaseUrl}brands.csv"),
             await _http.GetStringAsync($"{BaseUrl}filaments.csv"),
-            await _http.GetStringAsync($"{BaseUrl}variants.csv"),
-            await _http.GetStringAsync($"{BaseUrl}sizes.csv"));
+            await _http.GetStringAsync($"{BaseUrl}variants.csv"));
 
         var existing = await _db.FilamentMaterials
             .Where(m => m.ProjectId == null && m.OfdVariantId != null)
@@ -55,10 +54,6 @@ public class OfdSyncService : IOfdSyncService
                 // Only the columns a sync may change, so that clicks and edits made meanwhile are kept.
                 await _db.FilamentMaterials.Where(m => m.Id == material.Id)
                     .Set(m => m.ProductName, material.ProductName)
-                    .Set(m => m.WeightGrams, material.WeightGrams)
-                    .Set(m => m.SpoolWeightGrams, material.SpoolWeightGrams)
-                    .Set(m => m.SizeOptions, material.SizeOptions)
-                    .Set(m => m.DiameterMm, material.DiameterMm)
                     .Set(m => m.OfdFilamentId, material.OfdFilamentId)
                     .Set(m => m.OfdVariantId, material.OfdVariantId)
                     .Set(m => m.OfdVariantUuid, material.OfdVariantUuid)

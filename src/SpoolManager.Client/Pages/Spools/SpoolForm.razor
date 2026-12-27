@@ -83,9 +83,9 @@ else
             @if (_selectedMaterial != null)
             {
                 <div class="d-flex flex-wrap gap-2 mt-3">
-                    @if (FullWeight is { } full)
+                    @if (_selectedMaterial.WeightGrams is > 0)
                     {
-                        <span class="sh-chip sh-chip-sm">@L.Format("spool.chip.nominal", $"{full} g")</span>
+                        <span class="sh-chip sh-chip-sm">@L.Format("spool.chip.nominal", $"{_selectedMaterial.WeightGrams} g")</span>
                     }
                     @if (_selectedMaterial.SpoolWeightGrams is > 0)
                     {
@@ -98,27 +98,6 @@ else
                     }
                 </div>
             }
-            <div class="mt-3">
-                <label class="form-label" for="f-nominal" id="nominal-label">@L["spool.nominal"]</label>
-                @if (_selectedMaterial?.SizeOptions.Count > 0)
-                {
-                    <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-labelledby="nominal-label">
-                        @foreach (var size in _selectedMaterial.SizeOptions)
-                        {
-                            <button type="button" class="sh-chip" aria-pressed="@(FullWeight == size.WeightGrams ? "true" : "false")"
-                                    @onclick="() => PickSize(size)">@size.WeightGrams g</button>
-                        }
-                    </div>
-                }
-                <div class="input-group has-validation spool-nominal">
-                    <input id="f-nominal" class="form-control @Invalid(NominalInvalid)" type="number" inputmode="numeric" step="1" min="1"
-                           placeholder="@(_selectedMaterial?.WeightGrams?.ToString() ?? "")" aria-describedby="f-nominal-hint"
-                           @bind:get="_form.NominalWeightGrams" @bind:set="SetNominal" />
-                    <span class="input-group-text">g</span>
-                    <div class="invalid-feedback">@L["spool.nominal.required"]</div>
-                </div>
-                <div class="form-text" id="f-nominal-hint">@L["spool.nominal.hint"]</div>
-            </div>
         </section>
 
         <section class="sh-card" aria-labelledby="sec-amount">

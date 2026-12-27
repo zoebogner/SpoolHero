@@ -1,4 +1,3 @@
-using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services;
@@ -8,7 +7,6 @@ public static class OfdMaterialMerger
 {
     public static FilamentMaterial Create(OfdVariant v)
     {
-        var sizes = v.SizesFor(v.Diameter);
         return new FilamentMaterial
         {
             Id = Guid.NewGuid(),
@@ -21,11 +19,7 @@ public static class OfdMaterialMerger
             MinTempCelsius = v.MinTemp,
             MaxTempCelsius = v.MaxTemp,
             BedTempCelsius = v.BedTemp,
-            DiameterMm = v.Diameter,
-            // With several sizes the weight belongs to the individual spool, not to the material.
-            WeightGrams = sizes.Count == 1 ? sizes[0].WeightGrams : null,
-            SpoolWeightGrams = sizes.Count == 1 ? sizes[0].SpoolWeightGrams : null,
-            SizeOptions = SpoolSizes.Serialize(sizes),
+            DiameterMm = 1.75m,
             DensityGCm3 = v.Density,
             DryTempCelsius = v.DryTemp,
             IsPublic = true,
@@ -43,30 +37,16 @@ public static class OfdMaterialMerger
     /// </summary>
     public static bool Fill(FilamentMaterial m, OfdVariant v)
     {
-        var before = (m.ProductName, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions, m.DiameterMm,
-            m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
-
-        // Earlier imports stored 1.75 mm for everything, even for filament that only exists in 2.85 mm.
-        // A missing UUID marks such a row, so this correction happens once.
-        if (m.OfdVariantUuid == null && m.DiameterMm == 1.75m)
-            m.DiameterMm = v.Diameter;
+        var before = (m.ProductName, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
 
         if (string.IsNullOrWhiteSpace(m.ProductName))
             m.ProductName = v.ProductName;
-
-        var sizes = v.SizesFor(m.DiameterMm);
-        m.SizeOptions = SpoolSizes.Serialize(sizes);
-        if (m.WeightGrams is not > 0 && sizes.Count == 1)
-            m.WeightGrams = sizes[0].WeightGrams;
-        if (m.SpoolWeightGrams is not > 0)
-            m.SpoolWeightGrams = sizes.FirstOrDefault(s => s.WeightGrams == m.WeightGrams)?.SpoolWeightGrams ?? m.SpoolWeightGrams;
 
         m.OfdFilamentId = v.FilamentId;
         m.OfdVariantId = v.Id;
         m.OfdVariantUuid = v.Uuid ?? m.OfdVariantUuid;
 
-        return before != (m.ProductName, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions, m.DiameterMm,
-            m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+        return before != (m.ProductName, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
     }
 
     /// <summary>

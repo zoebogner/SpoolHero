@@ -38,12 +38,4 @@ public class SpoolWeightCalculatorTests
     {
         Assert.Null(SpoolWeightCalculator.Percent(500, null));
     }
-
-    [Theory]
-    [InlineData(3000, 1000, 3000)]
-    [InlineData(null, 1000, 1000)]
-    [InlineData(0, 1000, 1000)]
-    [InlineData(null, null, null)]
-    public void EffectiveNominal_prefers_the_spool(int? spool, int? material, int? expected) =>
-        Assert.Equal(expected, SpoolWeightCalculator.EffectiveNominal(spool, material));
 }

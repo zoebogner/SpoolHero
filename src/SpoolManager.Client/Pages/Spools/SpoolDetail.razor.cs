@@ -208,15 +208,15 @@ public partial class SpoolDetail : IDisposable
     private void SetRemainingGrams(decimal value)
     {
         _remainingGrams = value;
-        if (_spool?.FullWeightGrams is > 0)
-            _remainingPct = Math.Round(Math.Min(100, value / _spool.FullWeightGrams.Value * 100m), 1);
+        if (_spool?.MaterialWeightGrams is > 0)
+            _remainingPct = Math.Round(Math.Min(100, value / _spool.MaterialWeightGrams.Value * 100m), 1);
     }
 
     private void SetRemainingPct(decimal value)
     {
         _remainingPct = value;
-        if (_spool?.FullWeightGrams is > 0)
-            _remainingGrams = Math.Round(value / 100m * _spool.FullWeightGrams.Value, 1);
+        if (_spool?.MaterialWeightGrams is > 0)
+            _remainingGrams = Math.Round(value / 100m * _spool.MaterialWeightGrams.Value, 1);
     }
 
     private async Task UpdateRemainingAsync()
@@ -268,8 +268,7 @@ public partial class SpoolDetail : IDisposable
                 ReorderUrl = _spool.ReorderUrl,
                 Notes = _spool.Notes,
                 OwnerName = _spool.OwnerName,
-                EmptySpoolWeightGrams = _spool.EmptySpoolWeightGrams,
-                NominalWeightGrams = _spool.NominalWeightGrams
+                EmptySpoolWeightGrams = _spool.EmptySpoolWeightGrams
             });
             if (resp.IsSuccessStatusCode)
             {

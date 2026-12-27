@@ -75,8 +75,7 @@ public class SpoolsController : ControllerBase
             ReorderUrl = request.ReorderUrl,
             Notes = request.Notes,
             OwnerName = NormalizeOwner(request.OwnerName),
-            EmptySpoolWeightGrams = request.EmptySpoolWeightGrams is > 0 ? request.EmptySpoolWeightGrams : null,
-            NominalWeightGrams = request.NominalWeightGrams is > 0 ? request.NominalWeightGrams : null
+            EmptySpoolWeightGrams = request.EmptySpoolWeightGrams is > 0 ? request.EmptySpoolWeightGrams : null
         };
 
         var id = await _spools.CreateAsync(spool);
@@ -104,7 +103,6 @@ public class SpoolsController : ControllerBase
         spool.Notes = request.Notes;
         spool.OwnerName = NormalizeOwner(request.OwnerName);
         spool.EmptySpoolWeightGrams = request.EmptySpoolWeightGrams is > 0 ? request.EmptySpoolWeightGrams : null;
-        spool.NominalWeightGrams = request.NominalWeightGrams is > 0 ? request.NominalWeightGrams : null;
         spool.UpdatedAt = DateTime.UtcNow;
 
         await _spools.UpdateAsync(spool);
@@ -234,8 +232,7 @@ public class SpoolsController : ControllerBase
             return BadRequest(new { message = "empty_spool_weight_unknown" });
 
         spool.RemainingWeightGrams = SpoolWeightCalculator.RemainingFromGross(request.GrossWeightGrams, tare);
-        var percent = SpoolWeightCalculator.Percent(spool.RemainingWeightGrams,
-            SpoolWeightCalculator.EffectiveNominal(spool.NominalWeightGrams, spool.FilamentMaterial?.WeightGrams));
+        var percent = SpoolWeightCalculator.Percent(spool.RemainingWeightGrams, spool.FilamentMaterial?.WeightGrams);
         if (percent.HasValue)
             spool.RemainingPercent = percent.Value;
         spool.UpdatedAt = DateTime.UtcNow;
@@ -285,7 +282,6 @@ public class SpoolsController : ControllerBase
         Notes = s.Notes,
         OwnerName = s.OwnerName,
         EmptySpoolWeightGrams = s.EmptySpoolWeightGrams,
-        NominalWeightGrams = s.NominalWeightGrams,
         CreatedAt = s.CreatedAt,
         UpdatedAt = s.UpdatedAt
     };

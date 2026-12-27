@@ -27,8 +27,6 @@ public class Spool
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
-    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
-    public int? NominalWeightGrams { get; set; }
     public DateTime? LowSpoolNotifiedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

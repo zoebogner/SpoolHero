@@ -3,12 +3,6 @@ using SpoolManager.Shared.Helpers;
 
 namespace SpoolManager.Shared.DTOs.Materials;
 
-public class SpoolSizeOption
-{
-    public int WeightGrams { get; set; }
-    public int? SpoolWeightGrams { get; set; }
-}
-
 public class FilamentMaterialDto
 {
     public Guid Id { get; set; }
@@ -34,8 +28,6 @@ public class FilamentMaterialDto
     public int ReorderClickCount { get; set; }
     public string? OfdFilamentId { get; set; }
     public string? OfdVariantId { get; set; }
-    /// <summary>Spool sizes this material is sold in (from OFD).</summary>
-    public List<SpoolSizeOption> SizeOptions { get; set; } = [];
     /// <summary>True for materials of the global database (no project), read-only for projects.</summary>
     public bool IsGlobal { get; set; }
     public DateTime CreatedAt { get; set; }
