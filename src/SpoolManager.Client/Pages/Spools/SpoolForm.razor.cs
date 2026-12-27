@@ -9,7 +9,6 @@ using SpoolManager.Shared.DTOs.Spools;
 using SpoolManager.Shared.DTOs.Storage;
 using SpoolManager.Shared.DTOs.Tags;
 using SpoolManager.Shared.Helpers;
-using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -28,7 +27,6 @@ public partial class SpoolForm
     [Inject] private LocalizationService L { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private ProjectService Project { get; set; } = default!;
-    [Inject] private HttpClient Http { get; set; } = default!;
     [Inject] private TagService Tags { get; set; } = default!;
 
     private bool _loading = true;
@@ -167,32 +165,9 @@ public partial class SpoolForm
 
             if (!string.IsNullOrEmpty(brand) || !string.IsNullOrEmpty(type))
             {
-                var subtype = root.TryGetProperty("subtype", out var st) ? st.GetString() : null;
-                var searchQ = $"{brand} {type} {subtype}".Trim();
-                var candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
-                    $"api/materials/search?q={Uri.EscapeDataString(searchQ)}&limit=250") ?? [];
-                // Tags of other tools may use subtypes that SpoolHero does not know, e.g. "Basic".
-                if (candidates.Count == 0 && !string.IsNullOrEmpty(subtype))
-                    candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
-                        $"api/materials/search?q={Uri.EscapeDataString($"{brand} {type}".Trim())}&limit=250") ?? [];
-
-                // Tags without a width are for 1.75 mm, which is what the tag formats assume.
-                var width = root.TryGetProperty("diameter", out var dia)
-                    && decimal.TryParse(dia.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var mm) ? mm : 1.75m;
-
-                // Products that are exactly the one on the tag first; without a subtype that is the plain type.
-                candidates = [.. candidates.OrderByDescending(m =>
-                    string.Equals(MaterialNames.Variant(m.Brand, m.Type, m.ProductName) ?? "", subtype ?? "", StringComparison.OrdinalIgnoreCase))
-                    .ThenBy(m => Math.Abs(m.DiameterMm - width))];
-
-                var match = candidates.FirstOrDefault(m =>
-                    string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Type, type, StringComparison.OrdinalIgnoreCase) &&
-                    (colorHex == null || string.Equals(m.ColorHex, colorHex, StringComparison.OrdinalIgnoreCase)));
-
-                match ??= candidates.FirstOrDefault(m =>
-                    string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Type, type, StringComparison.OrdinalIgnoreCase));
+                var subtype = root.TryGetProperty("subtype", out var st) ? st.ToString() : null;
+                var diameter = root.TryGetProperty("diameter", out var d) ? d.ToString() : null;
+                var match = await Materials.FindForTagAsync(brand, type, subtype, colorHex, diameter);
 
                 if (match != null)
                 {

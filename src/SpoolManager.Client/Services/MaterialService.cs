@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using SpoolManager.Shared.DTOs.Materials;
 
@@ -66,6 +67,16 @@ public class MaterialService
             qs.Add("favorites=true");
         return await _http.GetFromJsonAsync<PaginatedResult<MaterialSummaryDto>>($"api/materials/paged?{string.Join("&", qs)}")
             ?? new PaginatedResult<MaterialSummaryDto>();
+    }
+
+    /// <summary>The material that fits the data of an OpenSpool tag best, or null.</summary>
+    public async Task<FilamentMaterialDto?> FindForTagAsync(string? brand, string? type, string? subtype, string? colorHex, string? diameter)
+    {
+        var query = string.Join("&", new[] { ("brand", brand), ("type", type), ("subtype", subtype), ("color", colorHex), ("diameter", diameter) }
+            .Where(p => !string.IsNullOrWhiteSpace(p.Item2)).Select(p => $"{p.Item1}={Uri.EscapeDataString(p.Item2!)}"));
+        using var response = await _http.GetAsync($"api/materials/match?{query}");
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadFromJsonAsync<FilamentMaterialDto>();
     }
 
     public Task<FilamentMaterialDto?> GetByIdAsync(Guid id) => _http.GetFromJsonAsync<FilamentMaterialDto>($"api/materials/{id}");

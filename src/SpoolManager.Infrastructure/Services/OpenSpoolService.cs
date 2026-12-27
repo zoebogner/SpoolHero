@@ -44,7 +44,7 @@ public class OpenSpoolService : IOpenSpoolService
         return JsonSerializer.Serialize(payload, _jsonOptions);
     }
 
-    private static string NearestOpenSpoolHex(string colorHex)
+    internal static string NearestOpenSpoolHex(string colorHex)
     {
         var clean = colorHex.TrimStart('#');
         if (clean.Length != 6)

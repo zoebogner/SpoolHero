@@ -86,6 +86,18 @@ public class MaterialsController : ControllerBase
         return Ok(materials.Select(MapToDto));
     }
 
+    /// <summary>The material that fits the data of an OpenSpool tag best; no content if brand and type are unknown.</summary>
+    [HttpGet("match")]
+    public async Task<IActionResult> MatchTag([FromQuery] string? brand, [FromQuery] string? type, [FromQuery] string? subtype,
+        [FromQuery] string? color, [FromQuery] string? diameter)
+    {
+        if (string.IsNullOrWhiteSpace(brand) || string.IsNullOrWhiteSpace(type))
+            return NoContent();
+        var candidates = await _materials.GetByBrandAndTypeAsync(ProjectMember.ProjectId, brand.Trim(), type.Trim());
+        var match = TagMaterialMatcher.Best(candidates, subtype, color, OpenSpoolService.ParseDiameter(diameter));
+        return match == null ? NoContent() : Ok(MapToDto(match));
+    }
+
     [HttpGet("count")]
     public async Task<IActionResult> Count() =>
         Ok(new { count = await _materials.CountAsync(ProjectMember.ProjectId) });
