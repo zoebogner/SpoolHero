@@ -262,7 +262,7 @@ else
                                     }
                                 </div>
                                 <div class="dash-shelf-foot">
-                                    <div class="sh-progress flex-grow-1" aria-hidden="true"><span class="@(g.LowCount > 0 ? "sh-warn" : "sh-ok")" style="width:@(Fill(g.TotalGrams, g.CapacityGrams))%"></span></div>
+                                    <div class="sh-progress flex-grow-1" aria-hidden="true"><span class="@(g.LowCount > 0 ? "sh-warn" : "sh-ok")" style="width:@(g.Percent)%"></span></div>
                                     <span class="small @(g.LowCount > 0 ? "text-warning-emphasis fw-semibold" : "text-muted")">
                                         @(g.LowCount switch { 0 => L["dashboard.shelf.ok"], 1 => L["dashboard.shelf.low.one"], _ => L.Format("dashboard.shelf.low.many", g.LowCount) })
                                     </span>

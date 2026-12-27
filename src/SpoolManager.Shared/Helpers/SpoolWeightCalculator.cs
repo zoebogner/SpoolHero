@@ -1,4 +1,5 @@
 using SpoolManager.Shared.DTOs.Materials;
+using SpoolManager.Shared.DTOs.Spools;
 
 namespace SpoolManager.Shared.Helpers;
 
@@ -38,4 +39,16 @@ public static class SpoolWeightCalculator
     /// <summary>Remaining percentage relative to the nominal filament weight, or null if unknown.</summary>
     public static decimal? Percent(decimal remainingGrams, int? nominalGrams) =>
         nominalGrams is > 0 ? Math.Round(Math.Min(100, remainingGrams / nominalGrams.Value * 100m), 1) : null;
+
+    /// <summary>
+    /// How full a group of spools is, weighted by their size. Only spools with a known full weight count;
+    /// if there are none, it is the average of the percentages.
+    /// </summary>
+    public static decimal GroupPercent(IReadOnlyCollection<SpoolDto> spools)
+    {
+        var known = spools.Where(s => s.FullWeightGrams != null).ToList();
+        if (known.Count > 0)
+            return Math.Min(100, known.Sum(s => s.RemainingWeightGrams) / known.Sum(s => (decimal)s.FullWeightGrams!.Value) * 100m);
+        return spools.Count > 0 ? spools.Average(s => s.RemainingPercent) : 0;
+    }
 }

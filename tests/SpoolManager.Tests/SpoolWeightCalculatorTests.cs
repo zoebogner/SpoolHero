@@ -1,3 +1,4 @@
+using SpoolManager.Shared.DTOs.Spools;
 using SpoolManager.Shared.Helpers;
 
 namespace SpoolManager.Tests;
@@ -69,4 +70,26 @@ public class SpoolWeightCalculatorTests
     [InlineData(5000, null, false)]
     public void Impossible_amounts_are_noticed(double grams, int? full, bool expected) =>
         Assert.Equal(expected, SpoolWeightCalculator.IsMoreThanFull((decimal)grams, full));
+
+    private static SpoolDto Spool(decimal grams, decimal percent, int? full) =>
+        new() { RemainingWeightGrams = grams, RemainingPercent = percent, NominalWeightGrams = full };
+
+    [Fact]
+    public void Group_percentage_ignores_spools_without_a_full_weight() =>
+        Assert.Equal(50, SpoolWeightCalculator.GroupPercent([Spool(900, 100, null), Spool(500, 50, 1000)]));
+
+    [Fact]
+    public void Group_percentage_is_weighted_by_size() =>
+        Assert.Equal(75, SpoolWeightCalculator.GroupPercent([Spool(3000, 100, 3000), Spool(0, 0, 1000)]));
+
+    [Fact]
+    public void Group_percentage_without_any_full_weight_is_the_average() =>
+        Assert.Equal(60, SpoolWeightCalculator.GroupPercent([Spool(0, 100, null), Spool(0, 20, null)]));
+
+    [Fact]
+    public void Group_percentage_is_never_above_100_and_empty_groups_have_0()
+    {
+        Assert.Equal(100, SpoolWeightCalculator.GroupPercent([Spool(1050, 100, 1000)]));
+        Assert.Equal(0, SpoolWeightCalculator.GroupPercent([]));
+    }
 }

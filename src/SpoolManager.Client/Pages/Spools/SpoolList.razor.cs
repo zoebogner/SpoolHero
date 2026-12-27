@@ -5,6 +5,7 @@ using SpoolManager.Client.Helpers;
 using SpoolManager.Client.Services;
 using SpoolManager.Shared.DTOs.Spools;
 using SpoolManager.Shared.DTOs.Tags;
+using SpoolManager.Shared.Helpers;
 using Timer = System.Timers.Timer;
 
 namespace SpoolManager.Client.Pages.Spools;
@@ -273,9 +274,9 @@ public partial class SpoolList : IDisposable
     private int LowCount => _spools.Count(SpoolUi.IsLow);
 
     private sealed record MaterialGroup(Guid MaterialId, string Brand, string Type, string Label, string ColorHex, string? ColorName,
-        List<SpoolDto> Spools, decimal TotalGrams, decimal CapacityGrams)
+        List<SpoolDto> Spools, decimal TotalGrams)
     {
-        public decimal Percent => CapacityGrams > 0 ? Math.Min(TotalGrams / CapacityGrams * 100, 100) : 0;
+        public decimal Percent { get; } = SpoolWeightCalculator.GroupPercent(Spools);
     }
 
     private sealed record TypeSection(string Type, List<MaterialGroup> Materials)
@@ -289,8 +290,7 @@ public partial class SpoolList : IDisposable
         .Select(g => new MaterialGroup(g.Key,
             g.First().MaterialBrand, g.First().MaterialType, g.First().MaterialLabel, g.First().MaterialColorHex, g.First().MaterialColorName,
             [.. g.OrderBy(s => s.RemainingPercent)],
-            g.Sum(s => s.RemainingWeightGrams),
-            g.Sum(s => (decimal)(s.FullWeightGrams ?? 0))))
+            g.Sum(s => s.RemainingWeightGrams)))
         .GroupBy(m => m.Type.Trim().ToUpperInvariant())
         .Select(g => new TypeSection(g.First().Type, [.. g.OrderBy(m => m.Brand).ThenBy(m => m.Label).ThenBy(m => m.ColorName)]))
         .OrderByDescending(s => s.SpoolCount).ThenBy(s => s.Type)];
