@@ -149,6 +149,8 @@ public partial class SpoolDetail : IDisposable
 
     private decimal? WeighResult => _grossWeight is { } g && _tareWeight is { } t ? SpoolWeightCalculator.RemainingFromGross(g, t) : null;
 
+    private decimal? WeighPercent => WeighResult is { } r ? SpoolWeightCalculator.Percent(r, _spool?.FullWeightGrams) : null;
+
     private void ResetWeighForm()
     {
         _grossWeight = null;
@@ -208,8 +210,7 @@ public partial class SpoolDetail : IDisposable
     private void SetRemainingGrams(decimal value)
     {
         _remainingGrams = value;
-        if (_spool?.FullWeightGrams is > 0)
-            _remainingPct = Math.Round(Math.Min(100, value / _spool.FullWeightGrams.Value * 100m), 1);
+        _remainingPct = SpoolWeightCalculator.Percent(value, _spool?.FullWeightGrams) ?? _remainingPct;
     }
 
     private void SetRemainingPct(decimal value)

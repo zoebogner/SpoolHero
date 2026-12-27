@@ -18,6 +18,7 @@ namespace SpoolManager.Server.Controllers;
 public class SpoolsController : ControllerBase
 {
     private readonly ISpoolRepository _spools;
+    private readonly IMaterialRepository _materials;
     private readonly IAuditService _audit;
     private readonly IWebhookDispatcher _webhooks;
     private ProjectMember ProjectMember => (ProjectMember)HttpContext.Items["ProjectMember"]!;
@@ -25,9 +26,10 @@ public class SpoolsController : ControllerBase
     private Guid UserId => Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
 
-    public SpoolsController(ISpoolRepository spools, IAuditService audit, IWebhookDispatcher webhooks)
+    public SpoolsController(ISpoolRepository spools, IMaterialRepository materials, IAuditService audit, IWebhookDispatcher webhooks)
     {
         _spools = spools;
+        _materials = materials;
         _audit = audit;
         _webhooks = webhooks;
     }
@@ -78,6 +80,7 @@ public class SpoolsController : ControllerBase
             EmptySpoolWeightGrams = request.EmptySpoolWeightGrams is > 0 ? request.EmptySpoolWeightGrams : null,
             NominalWeightGrams = request.NominalWeightGrams is > 0 ? request.NominalWeightGrams : null
         };
+        UpdatePercent(spool, await _materials.GetByIdAsync(spool.FilamentMaterialId));
 
         var id = await _spools.CreateAsync(spool);
         var created = await _spools.GetByIdAsync(id, ProjectMember.ProjectId);
@@ -105,6 +108,7 @@ public class SpoolsController : ControllerBase
         spool.OwnerName = NormalizeOwner(request.OwnerName);
         spool.EmptySpoolWeightGrams = request.EmptySpoolWeightGrams is > 0 ? request.EmptySpoolWeightGrams : null;
         spool.NominalWeightGrams = request.NominalWeightGrams is > 0 ? request.NominalWeightGrams : null;
+        UpdatePercent(spool, await _materials.GetByIdAsync(spool.FilamentMaterialId));
         spool.UpdatedAt = DateTime.UtcNow;
 
         await _spools.UpdateAsync(spool);
@@ -211,6 +215,7 @@ public class SpoolsController : ControllerBase
             return NotFound();
         spool.RemainingWeightGrams = request.RemainingWeightGrams;
         spool.RemainingPercent = request.RemainingPercent;
+        UpdatePercent(spool, spool.FilamentMaterial);
         spool.UpdatedAt = DateTime.UtcNow;
         await _spools.UpdateAsync(spool);
         return Ok(MapToDto((await _spools.GetByIdAsync(id, ProjectMember.ProjectId))!));
@@ -229,7 +234,7 @@ public class SpoolsController : ControllerBase
         if (request.EmptySpoolWeightGrams is > 0)
             spool.EmptySpoolWeightGrams = request.EmptySpoolWeightGrams;
 
-        var tare = SpoolWeightCalculator.EffectiveTare(spool.EmptySpoolWeightGrams, spool.FilamentMaterial?.SpoolWeightGrams);
+        var tare = SpoolWeightCalculator.EffectiveTare(spool.EmptySpoolWeightGrams, MaterialTare(spool));
         if (tare == null)
             return BadRequest(new { message = "empty_spool_weight_unknown" });
 
@@ -242,6 +247,18 @@ public class SpoolsController : ControllerBase
         await _spools.UpdateAsync(spool);
         return Ok(MapToDto((await _spools.GetByIdAsync(id, ProjectMember.ProjectId))!));
     }
+
+    /// <summary>The grams decide. A percentage sent along only counts if the full weight or the grams are unknown.</summary>
+    private static void UpdatePercent(Spool spool, FilamentMaterial? material)
+    {
+        if (spool.RemainingWeightGrams > 0 && SpoolWeightCalculator.Percent(spool.RemainingWeightGrams,
+                SpoolWeightCalculator.EffectiveNominal(spool.NominalWeightGrams, material?.WeightGrams)) is { } percent)
+            spool.RemainingPercent = percent;
+    }
+
+    private static int? MaterialTare(Spool spool) => spool.FilamentMaterial is { } m
+        ? SpoolWeightCalculator.MaterialTare(spool.NominalWeightGrams, m.WeightGrams, m.SpoolWeightGrams, SpoolSizes.Parse(m.SizeOptions))
+        : null;
 
     private static string? NormalizeOwner(string? owner)
     {
@@ -279,7 +296,7 @@ public class SpoolsController : ControllerBase
         DryerName = s.Dryer?.Name,
         MaterialDryTimeHours = s.FilamentMaterial?.DryTimeHours,
         MaterialWeightGrams = s.FilamentMaterial?.WeightGrams,
-        MaterialSpoolWeightGrams = s.FilamentMaterial?.SpoolWeightGrams,
+        MaterialSpoolWeightGrams = MaterialTare(s),
         PurchasedAt = s.PurchasedAt,
         PurchasePrice = s.PurchasePrice,
         ReorderUrl = s.ReorderUrl,

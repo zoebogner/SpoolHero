@@ -17,6 +17,7 @@ public interface ISpoolRepository
     Task<List<Spool>> GetSpoolsNeedingLowNotificationAsync();
     Task<Spool?> GetBySpoolmanIdAsync(int spoolmanId, Guid projectId);
     Task ApplyUsageAsync(Guid spoolId, decimal usedGrams, decimal totalWeightGrams);
+    Task RecalculatePercentAsync(Guid materialId, int? materialWeightGrams);
 }
 
 public class SpoolRepository : ISpoolRepository
@@ -158,6 +159,19 @@ public class SpoolRepository : ISpoolRepository
 
         await query
             .Set(s => s.RemainingWeightGrams, s => s.RemainingWeightGrams - usedGrams < 0 ? 0 : s.RemainingWeightGrams - usedGrams)
+            .UpdateAsync();
+    }
+
+    /// <summary>After the weight of a material changed: spools without a full weight of their own depend on it.</summary>
+    public async Task RecalculatePercentAsync(Guid materialId, int? materialWeightGrams)
+    {
+        if (materialWeightGrams is not > 0)
+            return;
+        decimal full = materialWeightGrams.Value;
+        await _db.Spools
+            .Where(s => s.FilamentMaterialId == materialId && s.ConsumedAt == null
+                && s.NominalWeightGrams == null && s.RemainingWeightGrams > 0)
+            .Set(s => s.RemainingPercent, s => s.RemainingWeightGrams >= full ? 100 : s.RemainingWeightGrams / full * 100)
             .UpdateAsync();
     }
 

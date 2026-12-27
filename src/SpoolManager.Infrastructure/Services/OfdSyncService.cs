@@ -1,5 +1,6 @@
 using LinqToDB;
 using SpoolManager.Infrastructure.Data;
+using SpoolManager.Infrastructure.Repositories;
 
 namespace SpoolManager.Infrastructure.Services;
 
@@ -19,12 +20,14 @@ public class OfdSyncService : IOfdSyncService
 {
     private readonly HttpClient _http;
     private readonly SpoolManagerDb _db;
+    private readonly ISpoolRepository _spools;
     private const string BaseUrl = "https://api.openfilamentdatabase.org/csv/";
 
-    public OfdSyncService(HttpClient http, SpoolManagerDb db)
+    public OfdSyncService(HttpClient http, SpoolManagerDb db, ISpoolRepository spools)
     {
         _http = http;
         _db = db;
+        _spools = spools;
     }
 
     public async Task<OfdSyncResult> SyncAsync()
@@ -45,6 +48,7 @@ public class OfdSyncService : IOfdSyncService
 
         foreach (var (variant, material) in OfdMaterialMerger.Match(variants, existing))
         {
+            var weightBefore = material?.WeightGrams;
             if (material == null)
             {
                 await _db.InsertAsync(OfdMaterialMerger.Create(variant));
@@ -65,6 +69,8 @@ public class OfdSyncService : IOfdSyncService
                     .Set(m => m.OfdVariantUuid, material.OfdVariantUuid)
                     .Set(m => m.UpdatedAt, DateTime.UtcNow)
                     .UpdateAsync();
+                if (material.WeightGrams != weightBefore)
+                    await _spools.RecalculatePercentAsync(material.Id, material.WeightGrams);
                 result.Updated++;
             }
             else

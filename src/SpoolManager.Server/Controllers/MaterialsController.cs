@@ -129,9 +129,12 @@ public class MaterialsController : ControllerBase
         if (material.ProjectId != ProjectMember.ProjectId)
             return NotFound();
 
+        var weightBefore = material.WeightGrams;
         ApplyRequest(material, request);
         material.UpdatedAt = DateTime.UtcNow;
         await _materials.UpdateAsync(material);
+        if (material.WeightGrams != weightBefore)
+            await _spools.RecalculatePercentAsync(id, material.WeightGrams);
         return Ok(MapToDto((await _materials.GetByIdAsync(id))!));
     }
 

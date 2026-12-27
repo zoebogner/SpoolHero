@@ -86,9 +86,12 @@ public class AdminController : ControllerBase
         var material = await _materials.GetByIdAsync(id);
         if (material == null || material.ProjectId != null)
             return NotFound();
+        var weightBefore = material.WeightGrams;
         MaterialsController.ApplyRequest(material, request);
         material.UpdatedAt = DateTime.UtcNow;
         await _materials.UpdateAsync(material);
+        if (material.WeightGrams != weightBefore)
+            await _spools.RecalculatePercentAsync(id, material.WeightGrams);
         await _audit.LogAsync("admin.material.update", userId: UserId, username: UserName,
             entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             ipAddress: ClientIp);

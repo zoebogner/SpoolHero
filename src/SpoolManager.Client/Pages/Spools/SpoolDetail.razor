@@ -175,9 +175,19 @@ else
                         </span>
                         <button type="button" class="btn btn-primary" @onclick="WeighAsync" disabled="@(_grossWeight == null || _weighing)">
                             @if (_weighing) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
-                            @(WeighResult is { } r ? L.Format("spool.weigh.apply.value", r.ToString("0.#")) : L["spool.weigh.apply"])
+                            @(WeighResult is not { } r ? L["spool.weigh.apply"]
+                                : WeighPercent is { } pct ? L.Format("spool.weigh.apply.percent", r.ToString("0.#"), SpoolUi.Percent(pct))
+                                : L.Format("spool.weigh.apply.value", r.ToString("0.#")))
                         </button>
                     </div>
+                    @if (WeighResult is { } result && SpoolWeightCalculator.IsMoreThanFull(result, s.FullWeightGrams))
+                    {
+                        <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L.Format("spool.weigh.more.than.full", s.FullWeightGrams!)</div>
+                    }
+                    @if (s.FullWeightGrams == null)
+                    {
+                        <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> @L["spool.percent.full.unknown"] <a href="/spools/@Id/edit">@L["common.edit"]</a></p>
+                    }
                     <button type="button" class="btn btn-link px-0 mt-2" @onclick="OpenRemainingForm">@L["spool.remaining.manual"]</button>
                 }
                 else

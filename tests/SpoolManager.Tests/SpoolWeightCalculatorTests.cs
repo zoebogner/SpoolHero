@@ -46,4 +46,27 @@ public class SpoolWeightCalculatorTests
     [InlineData(null, null, null)]
     public void EffectiveNominal_prefers_the_spool(int? spool, int? material, int? expected) =>
         Assert.Equal(expected, SpoolWeightCalculator.EffectiveNominal(spool, material));
+
+    [Theory]
+    [InlineData(250, null, null, 60)]
+    [InlineData(1000, null, null, 153)]
+    [InlineData(1000, 1000, 170, 170)]
+    [InlineData(250, 1000, 170, 60)]
+    [InlineData(500, 1000, 170, null)]
+    [InlineData(null, null, null, null)]
+    [InlineData(null, null, 170, 170)]
+    public void Empty_weight_follows_the_spool_size(int? spool, int? material, int? materialTare, int? expected) =>
+        Assert.Equal(expected, SpoolWeightCalculator.MaterialTare(spool, material, materialTare,
+            [new() { WeightGrams = 250, SpoolWeightGrams = 60 }, new() { WeightGrams = 1000, SpoolWeightGrams = 153 }]));
+
+    [Fact]
+    public void Material_without_sizes_uses_its_empty_weight_for_every_spool() =>
+        Assert.Equal(170, SpoolWeightCalculator.MaterialTare(750, 1000, 170, []));
+
+    [Theory]
+    [InlineData(1010, 1000, false)]
+    [InlineData(1150, 1000, true)]
+    [InlineData(5000, null, false)]
+    public void Impossible_amounts_are_noticed(double grams, int? full, bool expected) =>
+        Assert.Equal(expected, SpoolWeightCalculator.IsMoreThanFull((decimal)grams, full));
 }
