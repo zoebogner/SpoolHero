@@ -106,6 +106,8 @@ public class CreateMaterialRequest
     public bool IsPublic { get; set; }
     /// <summary>Only used on creation, so that a cloned material keeps its traits.</summary>
     public List<string> Traits { get; set; } = [];
+    /// <summary>Only used on creation, so that a cloned material keeps its spool sizes.</summary>
+    public List<SpoolSizeOption> SizeOptions { get; set; } = [];
 }
 
 public class UpdateMaterialRequest : CreateMaterialRequest { }

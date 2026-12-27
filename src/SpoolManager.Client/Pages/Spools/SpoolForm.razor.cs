@@ -340,9 +340,9 @@ public partial class SpoolForm
 
     // ── Validation ────────────────────────────────────────────────────────
     private bool MaterialInvalid => _form.FilamentMaterialId == Guid.Empty;
-    // Materials sold in several sizes don't say how much was on this spool, so new spools need an answer.
+    // Without a full weight a new spool would be saved with 0 g, so it needs an answer if the material has none.
     private bool NominalInvalid => _form.NominalWeightGrams is <= 0
-        || (!Id.HasValue && FullWeight == null && _selectedMaterial?.SizeOptions.Count > 0);
+        || (!Id.HasValue && FullWeight == null && _selectedMaterial != null);
     private bool GramsInvalid => _form.RemainingWeightGrams < 0;
     private bool PercentInvalid => _form.RemainingPercent is < 0 or > 100;
     private bool PriceInvalid => _form.PurchasePrice is < 0;

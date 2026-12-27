@@ -298,6 +298,7 @@ public class MaterialsController : ControllerBase
         ReorderUrl = r.ReorderUrl,
         PricePerKg = r.PricePerKg,
         Traits = MaterialTraits.Serialize(r.Traits),
+        SizeOptions = SpoolSizes.Serialize(r.SizeOptions),
         IsPublic = r.IsPublic
     };
 
