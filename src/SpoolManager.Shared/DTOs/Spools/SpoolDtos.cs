@@ -37,11 +37,15 @@ public class SpoolDto
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
     /// <summary>Type and product for display, without the brand.</summary>
     [JsonIgnore] public string MaterialLabel => MaterialNames.Label(MaterialBrand, MaterialType, MaterialProductName);
+    /// <summary>Filament on this spool when full: the spool's own value, otherwise the material's.</summary>
+    [JsonIgnore] public int? FullWeightGrams => SpoolWeightCalculator.EffectiveNominal(NominalWeightGrams, MaterialWeightGrams);
 }
 
 public class CreateSpoolRequest
@@ -59,6 +63,8 @@ public class CreateSpoolRequest
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
 }
 
 public class UpdateSpoolRequest
@@ -76,6 +82,8 @@ public class UpdateSpoolRequest
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
 }
 
 public class UpdateRemainingRequest

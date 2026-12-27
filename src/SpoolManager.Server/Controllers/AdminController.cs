@@ -121,6 +121,7 @@ public class AdminController : ControllerBase
         IsPublic = m.IsPublic, ReorderClickCount = m.ReorderClickCount,
         OfdFilamentId = m.OfdFilamentId, OfdVariantId = m.OfdVariantId,
         Traits = MaterialTraits.Parse(m.Traits),
+        SizeOptions = SpoolSizes.Parse(m.SizeOptions),
         CreatedAt = m.CreatedAt, UpdatedAt = m.UpdatedAt
     };
 

@@ -55,6 +55,10 @@ public static class SpoolmanMapper
         return gramsPerMm > 0 ? grams / gramsPerMm : 0;
     }
 
+    /// <summary>Filament on this spool when full: the spool's own value, otherwise the material's.</summary>
+    public static int? GetFullWeight(Spool spool) =>
+        SpoolWeightCalculator.EffectiveNominal(spool.NominalWeightGrams, spool.FilamentMaterial?.WeightGrams);
+
     public static int VendorId(string vendorName)
     {
         // FNV-1a: string.GetHashCode() is randomized per process, ids must stay stable across restarts.
@@ -81,6 +85,7 @@ public static class SpoolmanMapper
     public static SpoolmanFilamentResponse ToFilament(Spool spool)
     {
         var material = spool.FilamentMaterial;
+        var fullWeight = GetFullWeight(spool);
         var extra = new Dictionary<string, string>
         {
             ["spoolhero_material_id"] = JsonSerializer.Serialize(material?.Id.ToString() ?? string.Empty),
@@ -96,12 +101,12 @@ public static class SpoolmanMapper
             Name = string.Join(" ", nameParts),
             Vendor = ToVendor(material),
             Material = material?.Type ?? string.Empty,
-            Price = material?.PricePerKg is { } perKg && material.WeightGrams is > 0
-                ? Math.Round(perKg * material.WeightGrams.Value / 1000m, 2)
+            Price = material?.PricePerKg is { } perKg && fullWeight is > 0
+                ? Math.Round(perKg * fullWeight.Value / 1000m, 2)
                 : null,
             Density = GetDensity(material),
             Diameter = GetDiameter(material),
-            Weight = material?.WeightGrams,
+            Weight = fullWeight,
             SettingsExtruderTemp = material?.MaxTempCelsius > 0 ? material.MaxTempCelsius : null,
             SettingsBedTemp = material?.BedTempCelsius,
             ColorHex = (material?.ColorHex ?? "000000").TrimStart('#').ToUpperInvariant(),
@@ -113,7 +118,7 @@ public static class SpoolmanMapper
     public static SpoolmanSpoolResponse ToSpool(Spool spool)
     {
         var material = spool.FilamentMaterial;
-        decimal? initial = material?.WeightGrams is > 0 ? material.WeightGrams.Value : null;
+        decimal? initial = GetFullWeight(spool);
         var remaining = spool.RemainingWeightGrams;
         var used = initial.HasValue ? Math.Max(0, initial.Value - remaining) : 0;
 

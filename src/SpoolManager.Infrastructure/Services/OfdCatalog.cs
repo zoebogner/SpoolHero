@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using SpoolManager.Shared.DTOs.Materials;
 
 namespace SpoolManager.Infrastructure.Services;
 
@@ -22,6 +23,12 @@ public sealed record OfdVariant
     public decimal? Density { get; init; }
     public int? DryTemp { get; init; }
     public IReadOnlyList<string> Traits { get; init; } = [];
+    /// <summary>Available spool sizes by filament diameter in mm.</summary>
+    public IReadOnlyDictionary<decimal, List<SpoolSizeOption>> SizesByDiameter { get; init; } =
+        new Dictionary<decimal, List<SpoolSizeOption>>();
+
+    public List<SpoolSizeOption> SizesFor(decimal diameter) =>
+        SizesByDiameter.TryGetValue(diameter, out var sizes) ? sizes : [];
 }
 
 /// <summary>Turns the OFD CSV exports into <see cref="OfdVariant"/>s.</summary>
@@ -29,10 +36,11 @@ public static class OfdCatalog
 {
     public const int MaxProductNameLength = 200;
 
-    public static List<OfdVariant> Parse(string brandsCsv, string filamentsCsv, string variantsCsv)
+    public static List<OfdVariant> Parse(string brandsCsv, string filamentsCsv, string variantsCsv, string sizesCsv)
     {
         var brands = ParseCsv(brandsCsv).ToDictionary(b => b["id"], b => b["name"]);
         var filaments = ParseCsv(filamentsCsv).ToDictionary(f => f["id"]);
+        var sizes = ParseCsv(sizesCsv).ToLookup(s => s.GetValueOrDefault("variant_id") ?? string.Empty);
 
         var result = new List<OfdVariant>();
         foreach (var variant in ParseCsv(variantsCsv))
@@ -58,7 +66,8 @@ public static class OfdCatalog
                 BedTemp = ParseInt(filament.GetValueOrDefault("max_bed_temperature")),
                 Density = ParseDecimal(filament.GetValueOrDefault("density")),
                 DryTemp = ParseInt(filament.GetValueOrDefault("max_dry_temperature")),
-                Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits"))
+                Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits")),
+                SizesByDiameter = BuildSizes(sizes[variant["id"]])
             });
         }
         return result;
@@ -92,6 +101,29 @@ public static class OfdCatalog
             return [];
         }
     }
+
+    private static Dictionary<decimal, List<SpoolSizeOption>> BuildSizes(IEnumerable<Dictionary<string, string>> rows) =>
+        rows.Select(r => new
+            {
+                Weight = ParseInt(r.GetValueOrDefault("filament_weight")),
+                Diameter = ParseDecimal(r.GetValueOrDefault("diameter")) ?? 1.75m,
+                Tare = IsRefill(r) ? null : ParseInt(r.GetValueOrDefault("empty_spool_weight"))
+            })
+            .Where(s => s.Weight is > 0)
+            .GroupBy(s => s.Diameter)
+            .ToDictionary(g => g.Key, g => g
+                .GroupBy(s => s.Weight!.Value)
+                .OrderBy(w => w.Key)
+                .Select(w =>
+                {
+                    // The same weight can be listed on different spools. Only use an unambiguous empty weight.
+                    var tares = w.Select(s => s.Tare).Where(t => t is > 0).Distinct().ToList();
+                    return new SpoolSizeOption { WeightGrams = w.Key, SpoolWeightGrams = tares.Count == 1 ? tares[0] : null };
+                })
+                .ToList());
+
+    private static bool IsRefill(Dictionary<string, string> row) =>
+        row.GetValueOrDefault("spool_refill") == "1" || row.GetValueOrDefault("container_material") == "refill";
 
     private static List<string> ParseIdList(string? json)
     {
