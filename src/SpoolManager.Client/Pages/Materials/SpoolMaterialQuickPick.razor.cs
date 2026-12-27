@@ -17,7 +17,7 @@ public partial class SpoolMaterialQuickPick
     private bool _loading = true;
     private List<Group> _groups = [];
 
-    private sealed record Group(Guid MaterialId, string Brand, string Type, string ColorHex, string? ColorName, int Count, decimal Percent);
+    private sealed record Group(Guid MaterialId, string Brand, string Label, string ColorHex, string? ColorName, int Count, decimal Percent);
 
     protected override async Task OnInitializedAsync()
     {
@@ -29,9 +29,9 @@ public partial class SpoolMaterialQuickPick
                 .Select(g =>
                 {
                     var f = g.First();
-                    return new Group(g.Key, f.MaterialBrand, f.MaterialType, f.MaterialColorHex, f.MaterialColorName, g.Count(), g.Max(s => s.RemainingPercent));
+                    return new Group(g.Key, f.MaterialBrand, f.MaterialLabel, f.MaterialColorHex, f.MaterialColorName, g.Count(), g.Max(s => s.RemainingPercent));
                 })
-                .OrderBy(g => g.Brand).ThenBy(g => g.Type).ThenBy(g => g.ColorName)
+                .OrderBy(g => g.Brand).ThenBy(g => g.Label).ThenBy(g => g.ColorName)
                 .ToList();
         }
         catch (HttpRequestException)

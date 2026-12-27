@@ -5,6 +5,7 @@ using SpoolManager.Infrastructure.Repositories;
 using SpoolManager.Infrastructure.Services;
 using SpoolManager.Server.Filters;
 using SpoolManager.Shared.DTOs.Materials;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Server.Controllers;
@@ -56,13 +57,13 @@ public class MaterialsController : ControllerBase
     }
 
     [HttpGet("paged")]
-    public async Task<IActionResult> GetPaged([FromQuery] int page = 0, [FromQuery] int pageSize = 50, [FromQuery] string? type = null, [FromQuery] string? brand = null, [FromQuery] string? color = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortAsc = true,
+    public async Task<IActionResult> GetPaged([FromQuery] int page = 0, [FromQuery] int pageSize = 50, [FromQuery] string? type = null, [FromQuery] string? brand = null, [FromQuery] string? product = null, [FromQuery] string? color = null, [FromQuery] string? sortBy = null, [FromQuery] bool sortAsc = true,
         [FromQuery] string? scope = null, [FromQuery] bool onSpool = false, [FromQuery] bool favorites = false)
     {
         pageSize = Math.Clamp(pageSize, 1, 100);
         page = Math.Max(0, page);
         IReadOnlyCollection<Guid>? onlyIds = favorites ? await _favorites.GetMaterialIdsByUserAsync(UserId) : null;
-        var (items, totalCount) = await _materials.GetPagedAsync(ProjectMember.ProjectId, page, pageSize, type, brand, color, sortBy, sortAsc, scope, onSpool, onlyIds);
+        var (items, totalCount) = await _materials.GetPagedAsync(ProjectMember.ProjectId, page, pageSize, type, brand, product, color, sortBy, sortAsc, scope, onSpool, onlyIds);
         var types = await _materials.GetDistinctTypesAsync(ProjectMember.ProjectId);
         var brands = await _materials.GetDistinctBrandsAsync(ProjectMember.ProjectId);
         var colors = await _materials.GetDistinctColorsAsync(ProjectMember.ProjectId);
@@ -110,7 +111,7 @@ public class MaterialsController : ControllerBase
 
         await _audit.LogAsync("material.create",
             userId: UserId, username: UserName,
-            entityType: "material", entityId: id.ToString(), entityName: $"{request.Brand} {request.Type}",
+            entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             projectId: ProjectMember.ProjectId,
             ipAddress: ClientIp);
 
@@ -152,7 +153,7 @@ public class MaterialsController : ControllerBase
 
         await _audit.LogAsync("material.delete",
             userId: UserId, username: UserName,
-            entityType: "material", entityId: id.ToString(), entityName: $"{material.Brand} {material.Type}",
+            entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             projectId: ProjectMember.ProjectId,
             ipAddress: ClientIp);
 
@@ -254,9 +255,18 @@ public class MaterialsController : ControllerBase
         return Ok(new { imported = created.Count });
     }
 
+    internal static string? NormalizeProductName(string? name)
+    {
+        var trimmed = name?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return null;
+        return trimmed.Length > OfdCatalog.MaxProductNameLength ? trimmed[..OfdCatalog.MaxProductNameLength] : trimmed;
+    }
+
     internal static FilamentMaterial MapFromRequest(CreateMaterialRequest r) => new()
     {
         Type = r.Type,
+        ProductName = NormalizeProductName(r.ProductName),
         ColorHex = r.ColorHex,
         Brand = r.Brand,
         MinTempCelsius = r.MinTempCelsius,
@@ -278,6 +288,7 @@ public class MaterialsController : ControllerBase
     internal static void ApplyRequest(FilamentMaterial m, CreateMaterialRequest r)
     {
         m.Type = r.Type;
+        m.ProductName = NormalizeProductName(r.ProductName);
         m.ColorHex = r.ColorHex;
         m.Brand = r.Brand;
         m.MinTempCelsius = r.MinTempCelsius;
@@ -298,7 +309,7 @@ public class MaterialsController : ControllerBase
 
     internal static MaterialSummaryDto MapToSummary(FilamentMaterial m, bool hasActiveSpool = false) => new()
     {
-        Id = m.Id, Type = m.Type, Brand = m.Brand, ColorHex = m.ColorHex,
+        Id = m.Id, Type = m.Type, ProductName = m.ProductName, Brand = m.Brand, ColorHex = m.ColorHex,
         ColorName = m.ColorName, MinTempCelsius = m.MinTempCelsius,
         MaxTempCelsius = m.MaxTempCelsius, DiameterMm = m.DiameterMm,
         ReorderUrl = m.ReorderUrl, OfdVariantId = m.OfdVariantId,
@@ -308,7 +319,7 @@ public class MaterialsController : ControllerBase
 
     internal static FilamentMaterialDto MapToDto(FilamentMaterial m) => new()
     {
-        Id = m.Id, Type = m.Type, ColorHex = m.ColorHex, Brand = m.Brand,
+        Id = m.Id, Type = m.Type, ProductName = m.ProductName, ColorHex = m.ColorHex, Brand = m.Brand,
         MinTempCelsius = m.MinTempCelsius, MaxTempCelsius = m.MaxTempCelsius,
         ColorName = m.ColorName, DiameterMm = m.DiameterMm, WeightGrams = m.WeightGrams, SpoolWeightGrams = m.SpoolWeightGrams,
         BedTempCelsius = m.BedTempCelsius, DensityGCm3 = m.DensityGCm3,
@@ -316,18 +327,20 @@ public class MaterialsController : ControllerBase
         Notes = m.Notes, ReorderUrl = m.ReorderUrl, PricePerKg = m.PricePerKg,
         IsPublic = m.IsPublic, ReorderClickCount = m.ReorderClickCount,
         OfdFilamentId = m.OfdFilamentId, OfdVariantId = m.OfdVariantId,
+        SizeOptions = SpoolSizes.Parse(m.SizeOptions),
         IsGlobal = m.ProjectId == null,
         CreatedAt = m.CreatedAt, UpdatedAt = m.UpdatedAt
     };
 
     private static FilamentMaterial MapFromDto(FilamentMaterialDto d) => new()
     {
-        Type = d.Type, ColorHex = d.ColorHex, Brand = d.Brand,
+        Type = d.Type, ProductName = NormalizeProductName(d.ProductName), ColorHex = d.ColorHex, Brand = d.Brand,
         MinTempCelsius = d.MinTempCelsius, MaxTempCelsius = d.MaxTempCelsius,
         ColorName = d.ColorName, DiameterMm = d.DiameterMm, WeightGrams = d.WeightGrams, SpoolWeightGrams = d.SpoolWeightGrams,
         BedTempCelsius = d.BedTempCelsius, DensityGCm3 = d.DensityGCm3,
         DryTempCelsius = d.DryTempCelsius, DryTimeHours = d.DryTimeHours,
         Notes = d.Notes, ReorderUrl = d.ReorderUrl, PricePerKg = d.PricePerKg,
+        SizeOptions = SpoolSizes.Serialize(d.SizeOptions),
         IsPublic = d.IsPublic
     };
 }

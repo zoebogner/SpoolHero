@@ -15,14 +15,14 @@ else
             <li class="selm-item" @key="m.Id">
                 <SpoolRing ColorHex="@m.ColorHex" Percent="100" Size="32" />
                 <div class="selm-text">
-                    <span class="fw-semibold text-truncate">@m.Brand @m.Type</span>
+                    <span class="fw-semibold text-truncate">@m.FullName</span>
                     <span class="small text-muted text-truncate">@(m.ColorName ?? "#" + m.ColorHex)</span>
                 </div>
                 @if (warn && WarnText != null)
                 {
                     <span class="sh-chip sh-chip-sm sh-chip-warn" title="@WarnText"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span class="d-none d-sm-inline">@WarnText</span></span>
                 }
-                <button type="button" class="selm-remove" aria-label="@L.Format("material.selected.remove", $"{m.Brand} {m.Type}")" @onclick="() => OnRemove.InvokeAsync(m.Id)">
+                <button type="button" class="selm-remove" aria-label="@L.Format("material.selected.remove", m.FullName)" @onclick="() => OnRemove.InvokeAsync(m.Id)">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </li>

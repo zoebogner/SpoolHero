@@ -9,6 +9,10 @@ public static class SpoolWeightCalculator
     public static decimal? EffectiveTare(decimal? spoolTare, int? materialTare) =>
         spoolTare is > 0 ? spoolTare : materialTare is > 0 ? materialTare : null;
 
+    /// <summary>Filament on a full spool: the spool's own value wins over the material default.</summary>
+    public static int? EffectiveNominal(int? spoolNominal, int? materialNominal) =>
+        spoolNominal is > 0 ? spoolNominal : materialNominal is > 0 ? materialNominal : null;
+
     /// <summary>Remaining filament in grams for a gross scale reading.</summary>
     public static decimal RemainingFromGross(decimal grossGrams, decimal? tareGrams) =>
         Math.Round(Math.Max(0, grossGrams - (tareGrams ?? 0)), 1);

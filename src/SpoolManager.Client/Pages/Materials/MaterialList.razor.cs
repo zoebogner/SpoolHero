@@ -22,6 +22,7 @@ public partial class MaterialList : IDisposable
     private string _scope = string.Empty;
     private string _typeFilter = string.Empty;
     private string _brandFilter = string.Empty;
+    private string _productFilter = string.Empty;
     private string _colorFilter = string.Empty;
     private List<string> _types = [];
     private List<string> _brands = [];
@@ -40,7 +41,7 @@ public partial class MaterialList : IDisposable
 
     private bool HasFilters =>
         !string.IsNullOrWhiteSpace(_typeFilter) || !string.IsNullOrWhiteSpace(_brandFilter)
-        || !string.IsNullOrWhiteSpace(_colorFilter) || _favoritesOnly || _onSpoolOnly;
+        || !string.IsNullOrWhiteSpace(_productFilter) || !string.IsNullOrWhiteSpace(_colorFilter) || _favoritesOnly || _onSpoolOnly;
 
     private string SortKey => $"{_sortCol}:{(_sortAsc ? "asc" : "desc")}";
 
@@ -76,6 +77,7 @@ public partial class MaterialList : IDisposable
                 _page, PageSize,
                 string.IsNullOrWhiteSpace(_typeFilter) ? null : _typeFilter,
                 string.IsNullOrWhiteSpace(_brandFilter) ? null : _brandFilter.Trim(),
+                string.IsNullOrWhiteSpace(_productFilter) ? null : _productFilter.Trim(),
                 string.IsNullOrWhiteSpace(_colorFilter) ? null : _colorFilter.Trim(),
                 _sortCol, _sortAsc,
                 string.IsNullOrEmpty(_scope) ? null : _scope,
@@ -166,6 +168,12 @@ public partial class MaterialList : IDisposable
         await DebouncedReloadAsync();
     }
 
+    private async Task OnProductChanged(ChangeEventArgs e)
+    {
+        _productFilter = e.Value?.ToString() ?? string.Empty;
+        await DebouncedReloadAsync();
+    }
+
     private async Task OnColorChanged(ChangeEventArgs e)
     {
         _colorFilter = e.Value?.ToString() ?? string.Empty;
@@ -176,6 +184,7 @@ public partial class MaterialList : IDisposable
     {
         _typeFilter = string.Empty;
         _brandFilter = string.Empty;
+        _productFilter = string.Empty;
         _colorFilter = string.Empty;
         _favoritesOnly = false;
         _onSpoolOnly = false;

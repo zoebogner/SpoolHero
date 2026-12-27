@@ -45,6 +45,9 @@ public partial class SpoolForm
 
     private decimal? EffectiveTare => SpoolWeightCalculator.EffectiveTare(_form.EmptySpoolWeightGrams, _selectedMaterial?.SpoolWeightGrams);
 
+    /// <summary>Filament on this spool when full; null while the size is unknown.</summary>
+    private int? FullWeight => SpoolWeightCalculator.EffectiveNominal(_form.NominalWeightGrams, _selectedMaterial?.WeightGrams);
+
     private bool _nfcAvailable;
     private bool _nfcReading;
     private bool _nfcImportSuccess;
@@ -83,6 +86,7 @@ public partial class SpoolForm
                 _form.Notes = spool.Notes;
                 _form.OwnerName = spool.OwnerName;
                 _form.EmptySpoolWeightGrams = spool.EmptySpoolWeightGrams;
+                _form.NominalWeightGrams = spool.NominalWeightGrams;
                 _selectedMaterial = await Materials.GetByIdAsync(spool.FilamentMaterialId);
             }
             else
@@ -148,9 +152,18 @@ public partial class SpoolForm
 
             if (!string.IsNullOrEmpty(brand) || !string.IsNullOrEmpty(type))
             {
-                var searchQ = $"{brand} {type}".Trim();
+                var subtype = root.TryGetProperty("subtype", out var st) ? st.GetString() : null;
+                var searchQ = $"{brand} {type} {subtype}".Trim();
                 var candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
-                    $"api/materials/search?q={Uri.EscapeDataString(searchQ)}&limit=20") ?? [];
+                    $"api/materials/search?q={Uri.EscapeDataString(searchQ)}&limit=250") ?? [];
+                // Tags of other tools may use subtypes that SpoolHero does not know, e.g. "Basic".
+                if (candidates.Count == 0 && !string.IsNullOrEmpty(subtype))
+                    candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
+                        $"api/materials/search?q={Uri.EscapeDataString($"{brand} {type}".Trim())}&limit=250") ?? [];
+
+                // Products that are exactly the one on the tag first; without a subtype that is the plain type.
+                candidates = [.. candidates.OrderByDescending(m =>
+                    string.Equals(MaterialNames.Variant(m.Brand, m.Type, m.ProductName) ?? "", subtype ?? "", StringComparison.OrdinalIgnoreCase))];
 
                 var match = candidates.FirstOrDefault(m =>
                     string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&
@@ -163,15 +176,7 @@ public partial class SpoolForm
 
                 if (match != null)
                 {
-                    _selectedMaterial = match;
-                    _form.FilamentMaterialId = match.Id;
-                    if (match.WeightGrams is > 0)
-                    {
-                        _form.RemainingWeightGrams = match.WeightGrams.Value;
-                        _form.RemainingPercent = 100;
-                    }
-                    if (string.IsNullOrEmpty(_form.ReorderUrl) && match.ReorderUrl != null)
-                        _form.ReorderUrl = match.ReorderUrl;
+                    OnMaterialPicked(match);
                     _nfcImportSuccess = true;
                 }
                 else
@@ -255,21 +260,45 @@ public partial class SpoolForm
             ApplyGrossWeight();
             return;
         }
-        if (mat.WeightGrams is > 0)
-        {
-            _form.RemainingWeightGrams = mat.WeightGrams.Value;
-            _form.RemainingPercent = 100;
-        }
+        // Size and empty weight belong to the previously picked material.
+        _form.NominalWeightGrams = null;
+        _form.EmptySpoolWeightGrams = null;
+        _form.RemainingWeightGrams = mat.WeightGrams is > 0 ? mat.WeightGrams.Value : 0;
+        _form.RemainingPercent = 100;
         if (string.IsNullOrEmpty(_form.ReorderUrl) && mat.ReorderUrl != null)
             _form.ReorderUrl = mat.ReorderUrl;
+        ApplyGrossWeight();
+    }
+
+    private void PickSize(SpoolSizeOption size)
+    {
+        // Replace the empty weight of another size, but keep one the user has entered.
+        if (_form.EmptySpoolWeightGrams is not { } tare || _selectedMaterial?.SizeOptions.Any(o => o.SpoolWeightGrams == tare) == true)
+            _form.EmptySpoolWeightGrams = size.SpoolWeightGrams;
+        SetNominal(size.WeightGrams);
+    }
+
+    /// <summary>A new spool starts full; for an existing one the remaining grams stay and only the percentage changes.</summary>
+    private void SetNominal(int? value)
+    {
+        _form.NominalWeightGrams = value;
+        if (FullWeight is not { } full)
+            return;
+        if (Id.HasValue)
+            _form.RemainingPercent = SpoolWeightCalculator.Percent(_form.RemainingWeightGrams, full) ?? _form.RemainingPercent;
+        else
+        {
+            _form.RemainingWeightGrams = full;
+            _form.RemainingPercent = 100;
+        }
         ApplyGrossWeight();
     }
 
     private void SetWeight(decimal value)
     {
         _form.RemainingWeightGrams = value;
-        if (_selectedMaterial?.WeightGrams is > 0)
-            _form.RemainingPercent = Math.Round(value / _selectedMaterial.WeightGrams.Value * 100m, 1);
+        if (FullWeight is { } full)
+            _form.RemainingPercent = Math.Round(value / full * 100m, 1);
     }
 
     private void SetGrossWeight(decimal? value)
@@ -294,18 +323,21 @@ public partial class SpoolForm
     private void SetPercent(decimal value)
     {
         _form.RemainingPercent = value;
-        if (_selectedMaterial?.WeightGrams is > 0)
-            _form.RemainingWeightGrams = Math.Round(value / 100m * _selectedMaterial.WeightGrams.Value, 1);
+        if (FullWeight is { } full)
+            _form.RemainingWeightGrams = Math.Round(value / 100m * full, 1);
     }
 
     // ── Validation ────────────────────────────────────────────────────────
     private bool MaterialInvalid => _form.FilamentMaterialId == Guid.Empty;
+    // Materials sold in several sizes don't say how much was on this spool, so new spools need an answer.
+    private bool NominalInvalid => _form.NominalWeightGrams is <= 0
+        || (!Id.HasValue && FullWeight == null && _selectedMaterial?.SizeOptions.Count > 0);
     private bool GramsInvalid => _form.RemainingWeightGrams < 0;
     private bool PercentInvalid => _form.RemainingPercent is < 0 or > 100;
     private bool PriceInvalid => _form.PurchasePrice is < 0;
     private bool ReorderInvalid => !string.IsNullOrWhiteSpace(_form.ReorderUrl)
         && !(Uri.TryCreate(_form.ReorderUrl.Trim(), UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps));
-    private bool HasErrors => MaterialInvalid || GramsInvalid || PercentInvalid || PriceInvalid || ReorderInvalid;
+    private bool HasErrors => MaterialInvalid || NominalInvalid || GramsInvalid || PercentInvalid || PriceInvalid || ReorderInvalid;
 
     private string Invalid(bool invalid) => _submitted && invalid ? "is-invalid" : string.Empty;
 
@@ -356,7 +388,8 @@ public partial class SpoolForm
                     ReorderUrl = _form.ReorderUrl,
                     Notes = _form.Notes,
                     OwnerName = _form.OwnerName,
-                    EmptySpoolWeightGrams = _form.EmptySpoolWeightGrams
+                    EmptySpoolWeightGrams = _form.EmptySpoolWeightGrams,
+                    NominalWeightGrams = _form.NominalWeightGrams
                 });
             }
             else

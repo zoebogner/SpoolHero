@@ -11,6 +11,8 @@ public class MaterialSuggestion
     public Guid UserId { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string Brand { get; set; } = string.Empty;
     public string ColorHex { get; set; } = "FFFFFF";
     public string? ColorName { get; set; }

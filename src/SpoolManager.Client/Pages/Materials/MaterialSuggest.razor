@@ -39,7 +39,7 @@
                     <SpoolRing ColorHex="@_existingMaterial.ColorHex" Percent="100" Size="48" />
                     <div class="min-w-0">
                         <div class="small text-muted">@L["material.suggest.original"]</div>
-                        <div class="fw-semibold">@_existingMaterial.Brand @_existingMaterial.Type</div>
+                        <div class="fw-semibold">@_existingMaterial.FullName</div>
                         <div class="small text-muted">@(_existingMaterial.ColorName ?? "#" + _existingMaterial.ColorHex) · @(_existingMaterial.MinTempCelsius)–@(_existingMaterial.MaxTempCelsius) °C</div>
                     </div>
                     @if (_existingMaterial.OfdVariantId != null)
@@ -66,6 +66,10 @@
                                 <option value="Nylon" /><option value="PC" /><option value="PVA" /><option value="HIPS" />
                             </datalist>
                             @if (_submitted && string.IsNullOrWhiteSpace(_type)) { <div class="invalid-feedback">@L["material.form.error.type"]</div> }
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="sug-product">@L["material.product"] <span class="text-muted fw-normal">@L["common.optional"]</span></label>
+                            <input id="sug-product" class="form-control" @bind="_productName" maxlength="200" placeholder="@L["material.product.placeholder"]" autocomplete="off" />
                         </div>
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="sug-hex">@L["material.form.color"]</label>
@@ -209,7 +213,7 @@
                         <li>
                             <span class="sh-color-swatch" style="background:#@s.ColorHex" aria-hidden="true"></span>
                             <span class="min-w-0 flex-grow-1">
-                                <span class="d-block text-truncate fw-semibold small">@s.Brand @s.Type</span>
+                                <span class="d-block text-truncate fw-semibold small">@s.FullName</span>
                                 <span class="d-block text-muted sug-date">@s.CreatedAt.ToLocalTime().ToString("d")</span>
                             </span>
                             <span class="sh-chip sh-chip-sm @StatusClass(s.Status)">@StatusLabel(s.Status)</span>

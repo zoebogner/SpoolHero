@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services;
@@ -30,6 +31,7 @@ public class OpenSpoolService : IOpenSpoolService
             Protocol = "openspool",
             Version = "1.0",
             Type = material.Type,
+            Subtype = material.ProductVariant(),
             ColorHex = NearestOpenSpoolHex(material.ColorHex),
             Brand = material.Brand,
             MinTemp = material.MinTempCelsius,
@@ -207,6 +209,8 @@ public class OpenSpoolService : IOpenSpoolService
         public string? Protocol { get; set; }
         public string? Version { get; set; }
         public string? Type { get; set; }
+        // Read by the U1 extended firmware as the filament variant; other readers ignore it.
+        public string? Subtype { get; set; }
         public string? ColorHex { get; set; }
         public string? Brand { get; set; }
         public int? MinTemp { get; set; }

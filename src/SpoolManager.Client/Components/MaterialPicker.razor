@@ -5,7 +5,7 @@
         {
             <span class="sh-color-swatch mp-swatch" style="background:#@_selectedMaterial.ColorHex" aria-hidden="true"></span>
             <span class="mp-trigger-text">
-                <span class="fw-semibold">@_selectedMaterial.Brand @_selectedMaterial.Type</span>
+                <span class="fw-semibold">@_selectedMaterial.Brand @_selectedMaterial.ProductLabel</span>
                 <span class="text-muted">@(_selectedMaterial.ColorName ?? "#" + _selectedMaterial.ColorHex)</span>
             </span>
         }
@@ -39,7 +39,7 @@
                                     @onclick="() => Select(m)" @onclick:stopPropagation>
                                 <span class="sh-color-swatch mp-swatch-lg" style="background:#@m.ColorHex" aria-hidden="true"></span>
                                 <span class="mp-item-text">
-                                    <span class="fw-semibold">@m.Brand @m.Type</span>
+                                    <span class="fw-semibold">@m.Brand @m.ProductLabel</span>
                                     <span class="small text-muted">@(m.ColorName ?? $"#{m.ColorHex}")</span>
                                 </span>
                                 <i class="bi bi-star-fill mp-star" aria-hidden="true"></i>
@@ -66,7 +66,7 @@
                                 @onclick="() => Select(m)" @onclick:stopPropagation>
                             <span class="sh-color-swatch mp-swatch-lg" style="background:#@m.ColorHex" aria-hidden="true"></span>
                             <span class="mp-item-text">
-                                <span class="fw-semibold">@m.Brand @m.Type</span>
+                                <span class="fw-semibold">@m.Brand @m.ProductLabel</span>
                                 <span class="small text-muted">
                                     @(m.ColorName ?? $"#{m.ColorHex}")
                                     @if (m.MinTempCelsius > 0 || m.MaxTempCelsius > 0)

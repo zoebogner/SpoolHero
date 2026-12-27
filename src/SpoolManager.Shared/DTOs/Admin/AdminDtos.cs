@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
+
 namespace SpoolManager.Shared.DTOs.Admin;
 
 public class AdminUserDto
@@ -32,8 +35,12 @@ public class MaterialClickDto
     public Guid Id { get; set; }
     public string Brand { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string ColorHex { get; set; } = "FFFFFF";
     public int ClickCount { get; set; }
+
+    [JsonIgnore] public string FullName => MaterialNames.Full(Brand, Type, ProductName);
 }
 
 public class SetAdminRequest

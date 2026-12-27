@@ -80,7 +80,7 @@ public partial class AdminSuggestions
             });
             _messageOk = resp.IsSuccessStatusCode;
             _message = resp.IsSuccessStatusCode
-                ? L.Format(approve ? "admin.suggestions.approved.msg" : "admin.suggestions.rejected.msg", $"{target.Brand} {target.Type}")
+                ? L.Format(approve ? "admin.suggestions.approved.msg" : "admin.suggestions.rejected.msg", target.FullName)
                 : L["admin.suggestions.review.failed"];
         }
         catch

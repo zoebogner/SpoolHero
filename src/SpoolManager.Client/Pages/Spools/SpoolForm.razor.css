@@ -127,3 +127,5 @@
 @media (max-width: 575.98px) {
     .form-footer .btn { flex: 1 1 auto; }
 }
+
+.spool-nominal { max-width: 260px; }

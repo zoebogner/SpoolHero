@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
+
 namespace SpoolManager.Shared.DTOs.Spools;
 
 public class SpoolDto
@@ -7,6 +10,7 @@ public class SpoolDto
     public Guid ProjectId { get; set; }
     public Guid FilamentMaterialId { get; set; }
     public string MaterialType { get; set; } = string.Empty;
+    public string? MaterialProductName { get; set; }
     public string MaterialBrand { get; set; } = string.Empty;
     public string MaterialColorHex { get; set; } = "FFFFFF";
     public string? MaterialColorName { get; set; }
@@ -33,8 +37,15 @@ public class SpoolDto
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Type and product for display, without the brand.</summary>
+    [JsonIgnore] public string MaterialLabel => MaterialNames.Label(MaterialBrand, MaterialType, MaterialProductName);
+    /// <summary>Filament on this spool when full: the spool's own value, otherwise the material's.</summary>
+    [JsonIgnore] public int? FullWeightGrams => SpoolWeightCalculator.EffectiveNominal(NominalWeightGrams, MaterialWeightGrams);
 }
 
 public class CreateSpoolRequest
@@ -52,6 +63,8 @@ public class CreateSpoolRequest
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
 }
 
 public class UpdateSpoolRequest
@@ -69,6 +82,8 @@ public class UpdateSpoolRequest
     public string? Notes { get; set; }
     public string? OwnerName { get; set; }
     public decimal? EmptySpoolWeightGrams { get; set; }
+    /// <summary>Filament on this spool when full. Null uses the weight of the material.</summary>
+    public int? NominalWeightGrams { get; set; }
 }
 
 public class UpdateRemainingRequest

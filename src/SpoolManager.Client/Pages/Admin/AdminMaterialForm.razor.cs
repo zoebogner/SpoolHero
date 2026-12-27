@@ -66,7 +66,7 @@ public partial class AdminMaterialForm
                 {
                     _form = new CreateMaterialRequest
                     {
-                        Type = m.Type, ColorHex = m.ColorHex, Brand = m.Brand,
+                        Type = m.Type, ProductName = m.ProductName, ColorHex = m.ColorHex, Brand = m.Brand,
                         MinTempCelsius = m.MinTempCelsius, MaxTempCelsius = m.MaxTempCelsius,
                         ColorName = m.ColorName, DiameterMm = m.DiameterMm, WeightGrams = m.WeightGrams, SpoolWeightGrams = m.SpoolWeightGrams,
                         BedTempCelsius = m.BedTempCelsius, DensityGCm3 = m.DensityGCm3,
@@ -139,12 +139,13 @@ public partial class AdminMaterialForm
         try
         {
             var url = string.IsNullOrWhiteSpace(_form.ReorderUrl) ? null : _form.ReorderUrl.Trim();
+            var productName = string.IsNullOrWhiteSpace(_form.ProductName) ? null : _form.ProductName.Trim();
             var colorName = string.IsNullOrWhiteSpace(_form.ColorName) ? null : _form.ColorName.Trim();
             HttpResponseMessage resp;
             if (Id.HasValue)
                 resp = await AdminMaterials.UpdateAsync(Id.Value, new UpdateMaterialRequest
                 {
-                    Type = _form.Type, ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand,
+                    Type = _form.Type, ProductName = productName, ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand,
                     MinTempCelsius = _form.MinTempCelsius, MaxTempCelsius = _form.MaxTempCelsius,
                     ColorName = colorName, DiameterMm = _form.DiameterMm, WeightGrams = _form.WeightGrams, SpoolWeightGrams = _form.SpoolWeightGrams,
                     BedTempCelsius = _form.BedTempCelsius, DensityGCm3 = _form.DensityGCm3,
@@ -155,7 +156,7 @@ public partial class AdminMaterialForm
             else
                 resp = await AdminMaterials.CreateAsync(new CreateMaterialRequest
                 {
-                    Type = _form.Type, ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand,
+                    Type = _form.Type, ProductName = productName, ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand,
                     MinTempCelsius = _form.MinTempCelsius, MaxTempCelsius = _form.MaxTempCelsius,
                     ColorName = colorName, DiameterMm = _form.DiameterMm, WeightGrams = _form.WeightGrams, SpoolWeightGrams = _form.SpoolWeightGrams,
                     BedTempCelsius = _form.BedTempCelsius, DensityGCm3 = _form.DensityGCm3,

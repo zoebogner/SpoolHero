@@ -20,7 +20,7 @@ public static class SpoolUi
 
     /// <summary>Main name of a spool, e.g. "PLA Galaxy Black" (or "Prusament PLA" when the colour has no name).</summary>
     public static string Title(SpoolDto s) =>
-        string.IsNullOrWhiteSpace(s.MaterialColorName) ? $"{s.MaterialBrand} {s.MaterialType}".Trim() : $"{s.MaterialType} {s.MaterialColorName}";
+        string.IsNullOrWhiteSpace(s.MaterialColorName) ? $"{s.MaterialBrand} {s.MaterialLabel}".Trim() : $"{s.MaterialLabel} {s.MaterialColorName}";
 
     /// <summary>Full name incl. brand without repeating it, e.g. "Prusament PLA Galaxy Black" or "Prusament PLA".</summary>
     public static string FullTitle(SpoolDto s) =>

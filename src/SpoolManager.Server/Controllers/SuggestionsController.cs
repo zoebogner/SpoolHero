@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SpoolManager.Infrastructure.Repositories;
 using SpoolManager.Infrastructure.Services;
 using SpoolManager.Shared.DTOs.Suggestions;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Server.Controllers;
@@ -40,7 +41,7 @@ public class SuggestionsController : ControllerBase
             {
                 var mat = await _materials.GetByIdAsync(s.MaterialId.Value);
                 if (mat != null)
-                    materialName = $"{mat.Brand} {mat.Type}";
+                    materialName = mat.FullName();
             }
             result.Add(MapToDto(s, materialName));
         }
@@ -56,6 +57,7 @@ public class SuggestionsController : ControllerBase
             UserId = UserId,
             Username = UserName ?? "Unknown",
             Type = request.Type,
+            ProductName = MaterialsController.NormalizeProductName(request.ProductName),
             Brand = request.Brand,
             ColorHex = request.ColorHex,
             ColorName = request.ColorName,
@@ -76,7 +78,7 @@ public class SuggestionsController : ControllerBase
 
         await _audit.LogAsync("suggestion.create", userId: UserId, username: UserName,
             entityType: "suggestion", entityId: id.ToString(),
-            entityName: $"{request.Brand} {request.Type}",
+            entityName: MaterialNames.Full(suggestion.Brand, suggestion.Type, suggestion.ProductName),
             ipAddress: ClientIp);
 
         return Ok(new { id });
@@ -96,7 +98,7 @@ public class SuggestionsController : ControllerBase
         {
             var mat = await _materials.GetByIdAsync(suggestion.MaterialId.Value);
             if (mat != null)
-                materialName = $"{mat.Brand} {mat.Type}";
+                materialName = mat.FullName();
         }
 
         return Ok(MapToDto(suggestion, materialName));
@@ -106,7 +108,7 @@ public class SuggestionsController : ControllerBase
     {
         Id = s.Id, MaterialId = s.MaterialId, MaterialName = materialName,
         UserId = s.UserId, Username = s.Username,
-        Type = s.Type, Brand = s.Brand, ColorHex = s.ColorHex, ColorName = s.ColorName,
+        Type = s.Type, ProductName = s.ProductName, Brand = s.Brand, ColorHex = s.ColorHex, ColorName = s.ColorName,
         MinTempCelsius = s.MinTempCelsius, MaxTempCelsius = s.MaxTempCelsius,
         BedTempCelsius = s.BedTempCelsius, DiameterMm = s.DiameterMm,
         DensityGCm3 = s.DensityGCm3, DryTempCelsius = s.DryTempCelsius,

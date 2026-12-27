@@ -72,6 +72,7 @@ public partial class AdminMaterials
             _allMaterials = (await AdminMat.GetAllAsync() ?? [])
                 .OrderBy(m => m.Brand, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(m => m.Type, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(m => m.ProductName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(m => m.ColorName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
@@ -96,6 +97,7 @@ public partial class AdminMaterials
         {
             q = q.Where(m =>
                 m.Type.Contains(s, StringComparison.OrdinalIgnoreCase) ||
+                (m.ProductName?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 m.Brand.Contains(s, StringComparison.OrdinalIgnoreCase) ||
                 m.ColorHex.Contains(s.TrimStart('#'), StringComparison.OrdinalIgnoreCase) ||
                 (m.ColorName?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false));
