@@ -156,6 +156,23 @@ public class OfdImportTests
     }
 
     [Fact]
+    public void Width_an_admin_sets_back_is_not_corrected_again()
+    {
+        var variants = Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n");
+        var m = Imported("v1");
+        OfdMaterialMerger.Fill(m, variants[0]);
+        Assert.Equal(2.85m, m.DiameterMm);
+
+        m.DiameterMm = 1.75m;
+        OfdMaterialMerger.Fill(m, variants[0]);
+        Assert.Equal(1.75m, m.DiameterMm);
+
+        var (v, _) = Assert.Single(OfdMaterialMerger.Match(variants, [m]), p => p.Existing == m);
+        OfdMaterialMerger.Fill(m, v);
+        Assert.Equal(1.75m, m.DiameterMm);
+    }
+
+    [Fact]
     public void Material_stays_1_75_if_ofd_stops_listing_that_width()
     {
         var old = Imported("v1", "u1");
