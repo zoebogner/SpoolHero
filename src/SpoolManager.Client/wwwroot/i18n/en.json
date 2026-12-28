@@ -712,6 +712,7 @@
   "admin.ofd.sync.running": "Syncing...",
   "admin.ofd.sync.result": "{0} created, {1} updated, {2} skipped",
   "admin.ofd.sync.done": "Sync finished:",
+  "admin.ofd.sync.busy": "A sync is already running. Please wait until it has finished.",
   "admin.ofd.sync.failed": "The Open Filament Database could not be reached. Please try again later.",
   "admin.suggestions": "Suggestions",
   "admin.suggestions.title": "Material suggestions",

@@ -383,6 +383,8 @@ public class AdminController : ControllerBase
         if (!IsPlatformAdmin())
             return Forbid();
         var result = await _ofdSync.SyncAsync();
+        if (result == null)
+            return Conflict(new { message = "A sync is already running." });
         await _audit.LogAsync("admin.ofd.sync", userId: UserId, username: UserName,
             details: $"Created: {result.Created}, Updated: {result.Updated}, Skipped: {result.Skipped}",
             ipAddress: ClientIp);

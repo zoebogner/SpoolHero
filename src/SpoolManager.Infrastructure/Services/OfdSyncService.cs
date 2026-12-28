@@ -1,4 +1,5 @@
 using LinqToDB;
+using LinqToDB.Data;
 using SpoolManager.Infrastructure.Data;
 using SpoolManager.Infrastructure.Repositories;
 
@@ -6,7 +7,8 @@ namespace SpoolManager.Infrastructure.Services;
 
 public interface IOfdSyncService
 {
-    Task<OfdSyncResult> SyncAsync();
+    /// <summary>Returns null if another sync is still running.</summary>
+    Task<OfdSyncResult?> SyncAsync();
 }
 
 public class OfdSyncResult
@@ -22,6 +24,8 @@ public class OfdSyncService : IOfdSyncService
     private readonly SpoolManagerDb _db;
     private readonly ISpoolRepository _spools;
     private const string BaseUrl = "https://api.openfilamentdatabase.org/csv/";
+    // MySQL named locks apply to the whole server, so the name contains the database.
+    private const string LockName = "CONCAT('ofd_sync_', MD5(DATABASE()))";
 
     public OfdSyncService(HttpClient http, SpoolManagerDb db, ISpoolRepository spools)
     {
@@ -30,7 +34,22 @@ public class OfdSyncService : IOfdSyncService
         _spools = spools;
     }
 
-    public async Task<OfdSyncResult> SyncAsync()
+    public async Task<OfdSyncResult?> SyncAsync()
+    {
+        // Two syncs at once would both create the materials that the other one has not saved yet.
+        if (await _db.ExecuteAsync<long?>($"SELECT GET_LOCK({LockName}, 0)") != 1)
+            return null;
+        try
+        {
+            return await RunAsync();
+        }
+        finally
+        {
+            await _db.ExecuteAsync<long?>($"SELECT RELEASE_LOCK({LockName})");
+        }
+    }
+
+    private async Task<OfdSyncResult> RunAsync()
     {
         var variants = OfdCatalog.Parse(
             await _http.GetStringAsync($"{BaseUrl}brands.csv"),

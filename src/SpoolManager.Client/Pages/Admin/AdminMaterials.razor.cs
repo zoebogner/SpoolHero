@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
 using SpoolManager.Client.Services;
@@ -51,7 +52,7 @@ public partial class AdminMaterials
             }
             else
             {
-                _error = L["admin.ofd.sync.failed"];
+                _error = L[response.StatusCode == HttpStatusCode.Conflict ? "admin.ofd.sync.busy" : "admin.ofd.sync.failed"];
             }
         }
         catch
