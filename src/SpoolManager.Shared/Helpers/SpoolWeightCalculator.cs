@@ -40,6 +40,33 @@ public static class SpoolWeightCalculator
     public static decimal? Percent(decimal remainingGrams, int? nominalGrams) =>
         nominalGrams is > 0 ? Math.Round(Math.Min(100, remainingGrams / nominalGrams.Value * 100m), 1) : null;
 
+    /// <summary>Amounts that filament is commonly sold in.</summary>
+    private static readonly int[] CommonSizes =
+    [
+        50, 75, 100, 200, 250, 300, 350, 500, 750, 800, 850, 900, 1000, 1100, 1500, 2000, 2300, 2500, 3000, 3500, 4000,
+        4500, 5000, 8000, 9000, 10000
+    ];
+
+    /// <summary>
+    /// What a spool holds once the full weight of its material becomes known. Until then, grams and percentage were
+    /// entered independently and the percentage stayed at 100 if only the grams were:
+    /// - Without grams, the percentage counts, e.g. 100 % of 1000 g.
+    /// - If both fit a common size, the spool has another size than the material and keeps it, e.g. 100 g and 100 %.
+    /// - Otherwise the percentage was never right and follows from the grams, e.g. 640 g and 100 %.
+    /// </summary>
+    public static (int? Nominal, decimal Grams, decimal Percent) WithFirstFullWeight(decimal grams, decimal percent, int fullGrams)
+    {
+        if (grams <= 0)
+            return (null, Math.Round(percent / 100m * fullGrams, 1), percent);
+
+        // Percentages are rounded to one decimal.
+        decimal Difference(int size) => Math.Abs(grams / size * 100m - percent);
+        var size = CommonSizes.Prepend(fullGrams).MinBy(Difference);
+        return percent > 0 && size != fullGrams && Difference(fullGrams) > 0.1m && Difference(size) <= 0.1m
+            ? (size, grams, percent)
+            : (null, grams, Percent(grams, fullGrams) ?? percent);
+    }
+
     /// <summary>
     /// How full a group of spools is, weighted by their size. Only spools with a known full weight count;
     /// if there are none, it is the average of the percentages.

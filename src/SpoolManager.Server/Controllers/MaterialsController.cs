@@ -145,8 +145,7 @@ public class MaterialsController : ControllerBase
         ApplyRequest(material, request);
         material.UpdatedAt = DateTime.UtcNow;
         await _materials.UpdateAsync(material);
-        if (material.WeightGrams != weightBefore)
-            await _spools.RecalculatePercentAsync(id, material.WeightGrams);
+        await _spools.ApplyMaterialWeightAsync(id, weightBefore, material.WeightGrams);
         return Ok(MapToDto((await _materials.GetByIdAsync(id))!));
     }
 

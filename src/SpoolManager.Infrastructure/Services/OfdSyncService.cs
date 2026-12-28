@@ -63,6 +63,7 @@ public class OfdSyncService : IOfdSyncService
             .ToListAsync();
 
         var result = new OfdSyncResult();
+        var firstWeights = new Dictionary<Guid, int>();
         await using var transaction = await _db.BeginTransactionAsync();
 
         foreach (var (variant, material) in OfdMaterialMerger.Match(variants, existing))
@@ -88,8 +89,9 @@ public class OfdSyncService : IOfdSyncService
                     .Set(m => m.OfdVariantUuid, material.OfdVariantUuid)
                     .Set(m => m.UpdatedAt, DateTime.UtcNow)
                     .UpdateAsync();
-                if (material.WeightGrams != weightBefore)
-                    await _spools.RecalculatePercentAsync(material.Id, material.WeightGrams);
+                // A sync only fills in weights that are missing.
+                if (material.WeightGrams is { } weight && weight != weightBefore)
+                    firstWeights[material.Id] = weight;
                 result.Updated++;
             }
             else
@@ -98,6 +100,7 @@ public class OfdSyncService : IOfdSyncService
             }
         }
 
+        await _spools.ApplyFirstMaterialWeightsAsync(firstWeights);
         await transaction.CommitAsync();
         return result;
     }
