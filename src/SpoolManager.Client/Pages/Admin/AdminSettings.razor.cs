@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -292,7 +293,7 @@ public partial class AdminSettings : IDisposable
             }
             else
             {
-                _ofdMessage = L["admin.ofd.sync.failed"];
+                _ofdMessage = L[resp.StatusCode == HttpStatusCode.Conflict ? "admin.ofd.sync.busy" : "admin.ofd.sync.failed"];
             }
         }
         catch

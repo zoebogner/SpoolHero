@@ -626,6 +626,7 @@
   "admin.ofd.sync.running": "Synchronisiere...",
   "admin.ofd.sync.result": "{0} erstellt, {1} aktualisiert, {2} übersprungen",
   "admin.ofd.sync.done": "Abgleich abgeschlossen:",
+  "admin.ofd.sync.busy": "Es läuft bereits ein Abgleich. Bitte warte, bis er abgeschlossen ist.",
   "admin.ofd.sync.failed": "Die Open Filament Database war nicht erreichbar. Bitte versuche es später erneut.",
   "admin.suggestions": "Vorschläge",
   "admin.suggestions.title": "Material-Vorschläge",
