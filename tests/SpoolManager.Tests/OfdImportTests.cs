@@ -175,6 +175,23 @@ public class OfdImportTests
         Assert.Equal(2.85m, old.DiameterMm);
     }
 
+    [Theory]
+    [InlineData(TwoWidths, 1.75, 3)]
+    [InlineData("s1,v1,2300,2.85,,,\n", 2.85, 2)]
+    public void Copies_from_overlapping_syncs_get_the_right_width(string sizes, double width, int materials)
+    {
+        var variants = Parse("v1,u1,f1,Black,#000000,\n", sizes);
+        FilamentMaterial[] copies = [Imported("v1"), Imported("v1")];
+        var pairs = OfdMaterialMerger.Match(variants, copies);
+        Assert.Equal(materials, pairs.Count);
+        foreach (var (variant, existing) in pairs.Where(p => p.Existing != null))
+            OfdMaterialMerger.Fill(existing!, variant);
+        Assert.All(copies, m => Assert.Equal((decimal)width, m.DiameterMm));
+
+        FilamentMaterial[] all = [.. pairs.Select(p => p.Existing ?? OfdMaterialMerger.Create(p.Variant))];
+        Assert.All(OfdMaterialMerger.Match(variants, all), p => Assert.False(OfdMaterialMerger.Fill(p.Existing!, p.Variant)));
+    }
+
     [Fact]
     public void Width_an_admin_sets_back_is_not_corrected_again()
     {
