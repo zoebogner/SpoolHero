@@ -108,4 +108,24 @@ public class OfdImportTests
         m.ProductName = "PETG";
         Assert.DoesNotContain("subtype", service.ToJson(m));
     }
+
+    [Fact]
+    public void Traits_of_a_colour_override_those_of_the_filament()
+    {
+        var v = Assert.Single(OfdCatalog.Parse(Brands,
+            "id,brand_id,name,material,traits\nf1,b1,RAPID PETG,PETG,\"{\"\"matte\"\": true, \"\"abrasive\"\": true}\"\n",
+            "id,filament_id,name,traits\nv1,f1,Black,\"{\"\"high_flow\"\": true, \"\"matte\"\": false}\"\n"));
+        Assert.Equal(["abrasive", "high_flow"], v.Traits);
+        Assert.Equal("abrasive,high_flow", OfdMaterialMerger.Create(v).Traits);
+    }
+
+    [Fact]
+    public void Sync_adds_and_removes_traits_of_existing_materials()
+    {
+        var m = Imported("v1", "u1");
+        m.Traits = "silk";
+        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n"));
+        Assert.True(OfdMaterialMerger.Fill(m, v));
+        Assert.Null(m.Traits);
+    }
 }

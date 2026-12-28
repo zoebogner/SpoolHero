@@ -21,6 +21,7 @@ public sealed record OfdVariant
     public int? BedTemp { get; init; }
     public decimal? Density { get; init; }
     public int? DryTemp { get; init; }
+    public IReadOnlyList<string> Traits { get; init; } = [];
 }
 
 /// <summary>Turns the OFD CSV exports into <see cref="OfdVariant"/>s.</summary>
@@ -56,10 +57,40 @@ public static class OfdCatalog
                 MaxTemp = ParseInt(filament.GetValueOrDefault("max_print_temperature")) ?? 0,
                 BedTemp = ParseInt(filament.GetValueOrDefault("max_bed_temperature")),
                 Density = ParseDecimal(filament.GetValueOrDefault("density")),
-                DryTemp = ParseInt(filament.GetValueOrDefault("max_dry_temperature"))
+                DryTemp = ParseInt(filament.GetValueOrDefault("max_dry_temperature")),
+                Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits"))
             });
         }
         return result;
+    }
+
+    /// <summary>Traits of the filament apply to every colour; a colour can add traits or switch them off.</summary>
+    private static List<string> MergeTraits(string? filamentJson, string? variantJson)
+    {
+        var traits = ParseTraits(filamentJson);
+        foreach (var (key, value) in ParseTraits(variantJson))
+            traits[key] = value;
+        return [.. traits.Where(t => t.Value).Select(t => t.Key).Order(StringComparer.Ordinal)];
+    }
+
+    private static Dictionary<string, bool> ParseTraits(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return [];
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind != JsonValueKind.Object
+                ? []
+                : doc.RootElement.EnumerateObject()
+                    .Where(p => p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    .GroupBy(p => p.Name)
+                    .ToDictionary(g => g.Key, g => g.Last().Value.GetBoolean());
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
     }
 
     private static List<string> ParseIdList(string? json)

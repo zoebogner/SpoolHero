@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.JSInterop;
+using SpoolManager.Shared.Helpers;
 
 namespace SpoolManager.Client.Services;
 
@@ -15,6 +16,10 @@ public class LocalizationService
 
     public string this[string key] =>
         _strings.TryGetValue(key, out var value) ? value : key;
+
+    /// <summary>Name of an OFD trait such as "high_flow". New traits show up readable without a translation.</summary>
+    public string Trait(string key) =>
+        _strings.TryGetValue($"trait.{key}", out var value) ? value : MaterialTraits.Humanize(key);
 
     public LocalizationService(HttpClient http, IJSRuntime js)
     {
