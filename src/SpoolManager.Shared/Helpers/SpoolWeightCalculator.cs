@@ -28,9 +28,13 @@ public static class SpoolWeightCalculator
         return sizes.FirstOrDefault(s => s.WeightGrams == nominal && s.SpoolWeightGrams is > 0)?.SpoolWeightGrams;
     }
 
-    /// <summary>More filament than fits on the spool, so its size or empty weight must be wrong. Slightly overfilled spools are fine.</summary>
+    /// <summary>Filament beyond the full weight, e.g. 80 g if 830 g are on a 750 g spool. Spools are often overfilled a little.</summary>
+    public static decimal ExtraGrams(decimal remainingGrams, int? nominalGrams) =>
+        nominalGrams is > 0 ? Math.Max(0, remainingGrams - nominalGrams.Value) : 0;
+
+    /// <summary>More filament than usual even on an overfilled spool, so its size or empty weight may be wrong.</summary>
     public static bool IsMoreThanFull(decimal remainingGrams, int? nominalGrams) =>
-        nominalGrams is > 0 && remainingGrams > nominalGrams.Value * 1.1m;
+        nominalGrams is > 0 && remainingGrams > nominalGrams.Value * 1.2m;
 
     /// <summary>Remaining filament in grams for a gross scale reading.</summary>
     public static decimal RemainingFromGross(decimal grossGrams, decimal? tareGrams) =>

@@ -171,10 +171,7 @@ else
             {
                 <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L["spool.weigh.tare.missing"]</div>
             }
-            @if (SpoolWeightCalculator.IsMoreThanFull(_form.RemainingWeightGrams, FullWeight))
-            {
-                <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L.Format("spool.weigh.more.than.full", FullWeight!)</div>
-            }
+            <OverfilledHint Grams="_form.RemainingWeightGrams" FullGrams="FullWeight" />
             <div class="row g-3 mt-1">
                 <div class="col-12 col-sm-6">
                     <label class="form-label" for="f-pct">@L["spool.remaining.percent"] <span class="text-danger" aria-hidden="true">*</span></label>

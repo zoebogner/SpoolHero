@@ -1,0 +1,19 @@
+@inject LocalizationService L
+
+@if (SpoolWeightCalculator.IsMoreThanFull(Grams, FullGrams))
+{
+    <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L.Format("spool.weigh.more.than.full", Extra, FullGrams!)</div>
+}
+else if (SpoolWeightCalculator.ExtraGrams(Grams, FullGrams) > 0)
+{
+    <p class="small text-muted mt-3 mb-0" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i> @L.Format("spool.weigh.overfilled", Extra, FullGrams!)</p>
+}
+
+@code {
+    /// <summary>Filament left on the spool.</summary>
+    [Parameter] public decimal Grams { get; set; }
+    /// <summary>Filament on this spool when full; null while the size is unknown.</summary>
+    [Parameter] public int? FullGrams { get; set; }
+
+    private string Extra => SpoolWeightCalculator.ExtraGrams(Grams, FullGrams).ToString("0.#");
+}

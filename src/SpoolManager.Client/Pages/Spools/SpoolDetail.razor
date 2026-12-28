@@ -89,6 +89,10 @@ else
                 {
                     <span class="sh-chip">@L.Format("spool.chip.nominal", SpoolUi.Weight(s.FullWeightGrams.Value))</span>
                 }
+                @if (SpoolWeightCalculator.ExtraGrams(s.RemainingWeightGrams, s.FullWeightGrams) is > 0 and var extra)
+                {
+                    <span class="sh-chip" title="@L["spool.chip.extra.hint"]">@L.Format("spool.chip.extra", SpoolUi.Grams(extra))</span>
+                }
             </div>
             <div class="detail-actions">
                 @if (!consumed)
@@ -180,9 +184,9 @@ else
                                 : L.Format("spool.weigh.apply.value", r.ToString("0.#")))
                         </button>
                     </div>
-                    @if (WeighResult is { } result && SpoolWeightCalculator.IsMoreThanFull(result, s.FullWeightGrams))
+                    @if (WeighResult is { } result)
                     {
-                        <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L.Format("spool.weigh.more.than.full", s.FullWeightGrams!)</div>
+                        <OverfilledHint Grams="result" FullGrams="s.FullWeightGrams" />
                     }
                     @if (s.FullWeightGrams == null)
                     {

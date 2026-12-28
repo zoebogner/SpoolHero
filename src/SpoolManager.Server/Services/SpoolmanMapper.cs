@@ -114,8 +114,9 @@ public static class SpoolmanMapper
     public static SpoolmanSpoolResponse ToSpool(Spool spool)
     {
         var material = spool.FilamentMaterial;
-        decimal? initial = GetFullWeight(spool);
         var remaining = spool.RemainingWeightGrams;
+        // An overfilled spool started with more than its size, so that initial - used = remaining also holds for it.
+        decimal? initial = GetFullWeight(spool) is { } full ? Math.Max(full, remaining) : null;
         var used = initial.HasValue ? Math.Max(0, initial.Value - remaining) : 0;
 
         return new SpoolmanSpoolResponse

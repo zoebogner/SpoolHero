@@ -66,10 +66,20 @@ public class SpoolWeightCalculatorTests
 
     [Theory]
     [InlineData(1010, 1000, false)]
-    [InlineData(1150, 1000, true)]
+    [InlineData(1150, 1000, false)]
+    [InlineData(900, 750, false)]
+    [InlineData(1000, 750, true)]
     [InlineData(5000, null, false)]
     public void Impossible_amounts_are_noticed(double grams, int? full, bool expected) =>
         Assert.Equal(expected, SpoolWeightCalculator.IsMoreThanFull((decimal)grams, full));
+
+    [Theory]
+    [InlineData(862.5, 750, 112.5)]
+    [InlineData(750, 750, 0)]
+    [InlineData(200, 750, 0)]
+    [InlineData(862.5, null, 0)]
+    public void Extra_filament_is_what_exceeds_the_full_weight(double grams, int? full, double expected) =>
+        Assert.Equal((decimal)expected, SpoolWeightCalculator.ExtraGrams((decimal)grams, full));
 
     [Theory]
     // Only the percentage was entered.
