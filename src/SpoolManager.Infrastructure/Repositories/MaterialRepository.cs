@@ -8,8 +8,9 @@ public interface IMaterialRepository
 {
     Task<List<FilamentMaterial>> GetAllAsync(Guid projectId, string? search = null);
     Task<List<FilamentMaterial>> SearchAsync(Guid projectId, string query, int limit = 250);
+    Task<List<FilamentMaterial>> GetByBrandAndTypeAsync(Guid projectId, string brand, string type);
     Task<int> CountAsync(Guid projectId);
-    Task<(List<(FilamentMaterial Material, bool HasActiveSpool)> Items, int TotalCount)> GetPagedAsync(Guid projectId, int page, int pageSize, string? type = null, string? brand = null, string? color = null, string? sortBy = null, bool sortAsc = true, string? scope = null, bool onSpoolOnly = false, IReadOnlyCollection<Guid>? onlyIds = null);
+    Task<(List<(FilamentMaterial Material, bool HasActiveSpool)> Items, int TotalCount)> GetPagedAsync(Guid projectId, int page, int pageSize, string? type = null, string? brand = null, string? product = null, string? color = null, string? sortBy = null, bool sortAsc = true, string? scope = null, bool onSpoolOnly = false, IReadOnlyCollection<Guid>? onlyIds = null);
     Task<List<string>> GetDistinctTypesAsync(Guid projectId);
     Task<List<string>> GetDistinctBrandsAsync(Guid projectId);
     Task<List<string>> GetDistinctColorsAsync(Guid projectId);
@@ -37,9 +38,9 @@ public class MaterialRepository : IMaterialRepository
         var query = _db.FilamentMaterials.Where(m => m.ProjectId == projectId || m.ProjectId == null);
 
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(m => m.Brand.Contains(search) || m.Type.Contains(search));
+            query = query.Where(m => m.Brand.Contains(search) || m.Type.Contains(search) || (m.ProductName != null && m.ProductName.Contains(search)));
 
-        return await query.OrderBy(m => m.Brand).ThenBy(m => m.Type).ToListAsync();
+        return await query.OrderBy(m => m.Brand).ThenBy(m => m.Type).ThenBy(m => m.ProductName).ToListAsync();
     }
 
     public async Task<List<FilamentMaterial>> SearchAsync(Guid projectId, string query, int limit = 250)
@@ -51,19 +52,26 @@ public class MaterialRepository : IMaterialRepository
         {
             var t = term;
             baseQuery = baseQuery.Where(m =>
-                m.Brand.Contains(t) || m.Type.Contains(t) || (m.ColorName != null && m.ColorName.Contains(t)));
+                m.Brand.Contains(t) || m.Type.Contains(t) || (m.ProductName != null && m.ProductName.Contains(t))
+                || (m.ColorName != null && m.ColorName.Contains(t)));
         }
 
         return await baseQuery
-            .OrderBy(m => m.Brand).ThenBy(m => m.Type)
+            .OrderBy(m => m.Brand).ThenBy(m => m.Type).ThenBy(m => m.ProductName)
             .Take(limit)
             .ToListAsync();
     }
 
+    public async Task<List<FilamentMaterial>> GetByBrandAndTypeAsync(Guid projectId, string brand, string type) =>
+        await _db.FilamentMaterials
+            .Where(m => (m.ProjectId == projectId || m.ProjectId == null) && m.Brand == brand && m.Type == type)
+            .OrderBy(m => m.ProductName).ThenBy(m => m.ColorName).ThenBy(m => m.DiameterMm).ThenBy(m => m.Id)
+            .ToListAsync();
+
     public async Task<int> CountAsync(Guid projectId) =>
         await _db.FilamentMaterials.CountAsync(m => m.ProjectId == projectId || m.ProjectId == null);
 
-    public async Task<(List<(FilamentMaterial Material, bool HasActiveSpool)> Items, int TotalCount)> GetPagedAsync(Guid projectId, int page, int pageSize, string? type = null, string? brand = null, string? color = null, string? sortBy = null, bool sortAsc = true, string? scope = null, bool onSpoolOnly = false, IReadOnlyCollection<Guid>? onlyIds = null)
+    public async Task<(List<(FilamentMaterial Material, bool HasActiveSpool)> Items, int TotalCount)> GetPagedAsync(Guid projectId, int page, int pageSize, string? type = null, string? brand = null, string? product = null, string? color = null, string? sortBy = null, bool sortAsc = true, string? scope = null, bool onSpoolOnly = false, IReadOnlyCollection<Guid>? onlyIds = null)
     {
         var activeSpoolMaterialIds = _db.Spools
             .Where(s => s.ProjectId == projectId && s.ConsumedAt == null)
@@ -75,6 +83,8 @@ public class MaterialRepository : IMaterialRepository
             baseQuery = baseQuery.Where(m => m.Type == type);
         if (!string.IsNullOrWhiteSpace(brand))
             baseQuery = baseQuery.Where(m => m.Brand.Contains(brand));
+        if (!string.IsNullOrWhiteSpace(product))
+            baseQuery = baseQuery.Where(m => m.ProductName != null && m.ProductName.Contains(product));
         if (!string.IsNullOrWhiteSpace(color))
         {
             var hex = color.Trim().TrimStart('#');
@@ -145,9 +155,10 @@ public class MaterialRepository : IMaterialRepository
         var query = _db.FilamentMaterials.Where(m => m.ProjectId == null);
 
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(m => m.Brand.Contains(search) || m.Type.Contains(search) || (m.ColorName != null && m.ColorName.Contains(search)));
+            query = query.Where(m => m.Brand.Contains(search) || m.Type.Contains(search)
+                || (m.ProductName != null && m.ProductName.Contains(search)) || (m.ColorName != null && m.ColorName.Contains(search)));
 
-        return await query.OrderBy(m => m.Brand).ThenBy(m => m.Type).ToListAsync();
+        return await query.OrderBy(m => m.Brand).ThenBy(m => m.Type).ThenBy(m => m.ProductName).ToListAsync();
     }
 
     public async Task<FilamentMaterial?> GetByIdAsync(Guid id) =>

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services.Webhooks;
@@ -46,7 +47,7 @@ public static class WebhookPayloadBuilder
     {
         if (e.Material == null)
             return e.Spool != null ? $"#{e.Spool.Id}" : "";
-        var parts = new[] { e.Material.Brand, e.Material.Type, e.Material.ColorName }
+        var parts = new[] { MaterialNames.Full(e.Material.Brand, e.Material.Type, e.Material.ProductName), e.Material.ColorName }
             .Where(p => !string.IsNullOrWhiteSpace(p));
         return string.Join(' ', parts);
     }
@@ -82,6 +83,7 @@ public static class WebhookPayloadBuilder
                 ["id"] = e.Material.Id,
                 ["brand"] = e.Material.Brand,
                 ["type"] = e.Material.Type,
+                ["product_name"] = e.Material.ProductName,
                 ["color_name"] = e.Material.ColorName,
                 ["color_hex"] = "#" + e.Material.ColorHex.TrimStart('#'),
                 ["diameter_mm"] = e.Material.DiameterMm

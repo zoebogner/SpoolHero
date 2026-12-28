@@ -90,7 +90,7 @@ public partial class MaterialForm
 
             _form = new CreateMaterialRequest
             {
-                Type = m.Type, ColorHex = m.ColorHex, Brand = m.Brand,
+                Type = m.Type, ProductName = m.ProductName, ColorHex = m.ColorHex, Brand = m.Brand,
                 MinTempCelsius = m.MinTempCelsius, MaxTempCelsius = m.MaxTempCelsius,
                 ColorName = m.ColorName, DiameterMm = m.DiameterMm, WeightGrams = m.WeightGrams, SpoolWeightGrams = m.SpoolWeightGrams,
                 BedTempCelsius = m.BedTempCelsius, DensityGCm3 = m.DensityGCm3,
@@ -152,7 +152,8 @@ public partial class MaterialForm
         _saving = true;
         var request = new UpdateMaterialRequest
         {
-            Type = _form.Type.Trim(), ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand.Trim(),
+            Type = _form.Type.Trim(), ProductName = string.IsNullOrWhiteSpace(_form.ProductName) ? null : _form.ProductName.Trim(),
+            ColorHex = _form.ColorHex.ToUpperInvariant(), Brand = _form.Brand.Trim(),
             MinTempCelsius = _form.MinTempCelsius, MaxTempCelsius = _form.MaxTempCelsius,
             ColorName = string.IsNullOrWhiteSpace(_form.ColorName) ? null : _form.ColorName.Trim(),
             DiameterMm = _form.DiameterMm, WeightGrams = _form.WeightGrams, SpoolWeightGrams = _form.SpoolWeightGrams,

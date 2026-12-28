@@ -88,7 +88,7 @@ else
                                 <div class="d-flex align-items-center gap-3 as-material">
                                     <SpoolRing ColorHex="@s.ColorHex" Percent="100" Size="40" />
                                     <div class="min-w-0">
-                                        <div class="fw-semibold text-truncate">@s.Brand @s.Type</div>
+                                        <div class="fw-semibold text-truncate">@s.FullName</div>
                                         <div class="small text-muted text-truncate">@(string.IsNullOrWhiteSpace(s.ColorName) ? "" : s.ColorName + " · ")<span class="font-monospace">#@s.ColorHex</span></div>
                                     </div>
                                 </div>
@@ -116,7 +116,7 @@ else
                                 }
                                 else
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => OpenReview(s)" aria-label="@L.Format("admin.suggestions.details.aria", s.Brand + " " + s.Type)">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => OpenReview(s)" aria-label="@L.Format("admin.suggestions.details.aria", s.FullName)">
                                         <span class="sh-chip sh-chip-sm @(s.Status == "approved" ? "sh-chip-ok" : "sh-chip-danger")">@(s.Status == "approved" ? L["suggestion.status.approved"] : L["suggestion.status.rejected"])</span>
                                         @L["admin.suggestions.details"]
                                     </button>
@@ -141,7 +141,7 @@ else
                 <div class="d-flex align-items-center gap-3 my-3">
                     <SpoolRing ColorHex="@s.ColorHex" Percent="100" Size="56" />
                     <div class="min-w-0">
-                        <div class="fw-semibold fs-5">@s.Brand @s.Type</div>
+                        <div class="fw-semibold fs-5">@s.FullName</div>
                         <div class="text-muted small">@(string.IsNullOrWhiteSpace(s.ColorName) ? "" : s.ColorName + " · ")#@s.ColorHex</div>
                     </div>
                 </div>

@@ -178,7 +178,7 @@ else if (_grouped)
                             </SpoolRing>
                             <div class="min-w-0">
                                 <h3 class="shelf-material-title">@(m.ColorName ?? "#" + m.ColorHex)</h3>
-                                <div class="small text-muted text-truncate">@m.Brand @m.Type</div>
+                                <div class="small text-muted text-truncate">@m.Brand @m.Label</div>
                                 <div><span class="fw-semibold">@SpoolUi.Weight(m.TotalGrams)</span> <span class="small text-muted">· @(m.Spools.Count == 1 ? L["overview.place.one"] : L.Format("overview.place.many", m.Spools.Count))</span></div>
                             </div>
                         </div>

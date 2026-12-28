@@ -53,6 +53,7 @@ public partial class TagWrite : IDisposable
                 var t = term;
                 q = q.Where(s => s.MaterialBrand.Contains(t, StringComparison.OrdinalIgnoreCase)
                                  || s.MaterialType.Contains(t, StringComparison.OrdinalIgnoreCase)
+                                 || (s.MaterialProductName?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
                                  || (s.MaterialColorName?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
                                  || (s.OwnerName?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false));
             }
@@ -129,7 +130,7 @@ public partial class TagWrite : IDisposable
 
     private Item ToItem(SpoolDto s) => new(
         s.Id,
-        $"{s.MaterialBrand} {s.MaterialType}",
+        $"{s.MaterialBrand} {s.MaterialLabel}",
         $"{s.MaterialColorName ?? "#" + s.MaterialColorHex} · {Math.Round(s.RemainingWeightGrams)} g" + (s.OwnerName != null ? $" · {s.OwnerName}" : string.Empty),
         s.MaterialColorHex,
         s.RemainingPercent,

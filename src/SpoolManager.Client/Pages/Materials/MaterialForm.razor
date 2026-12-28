@@ -88,6 +88,12 @@ else
                             <div class="form-text mf-defaults-note" role="status"><i class="bi bi-magic" aria-hidden="true"></i> @L.Format("material.form.defaults.applied", _defaultsApplied)</div>
                         }
                     </div>
+                    <div class="col-12">
+                        <label class="form-label" for="mf-product">@L["material.product"] <span class="text-muted fw-normal">@L["common.optional"]</span></label>
+                        <input id="mf-product" class="form-control" @bind="_form.ProductName" @bind:event="oninput" maxlength="200"
+                               placeholder="@L["material.product.placeholder"]" autocomplete="off" aria-describedby="mf-product-hint" />
+                        <div class="form-text" id="mf-product-hint">@L["material.product.hint"]</div>
+                    </div>
                 </div>
 
                 <hr class="my-4" />
@@ -270,7 +276,7 @@ else
                     <SpoolRing ColorHex="@_form.ColorHex" Percent="100" Size="64" />
                     <div class="min-w-0">
                         <div class="small text-muted text-truncate">@(string.IsNullOrWhiteSpace(_form.Brand) ? L["material.brand"] : _form.Brand)</div>
-                        <div class="fw-semibold mf-preview-title">@(string.IsNullOrWhiteSpace(_form.Type) ? L["material.type"] : _form.Type)</div>
+                        <div class="fw-semibold mf-preview-title">@(string.IsNullOrWhiteSpace(_form.Type) ? L["material.type"] : MaterialNames.Label(_form.Brand, _form.Type, _form.ProductName))</div>
                         <div class="small text-muted text-truncate">@(string.IsNullOrWhiteSpace(_form.ColorName) ? "#" + _form.ColorHex : _form.ColorName)</div>
                     </div>
                 </div>

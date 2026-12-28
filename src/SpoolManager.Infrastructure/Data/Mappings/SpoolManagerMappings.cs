@@ -76,6 +76,7 @@ public static class SpoolManagerMappings
             .Property(x => x.Id).HasColumnName("id")
             .Property(x => x.ProjectId).HasColumnName("project_id")
             .Property(x => x.Type).HasColumnName("type")
+            .Property(x => x.ProductName).HasColumnName("product_name")
             .Property(x => x.ColorHex).HasColumnName("color_hex")
             .Property(x => x.Brand).HasColumnName("brand")
             .Property(x => x.MinTempCelsius).HasColumnName("min_temp_celsius")
@@ -95,6 +96,7 @@ public static class SpoolManagerMappings
             .Property(x => x.ReorderClickCount).HasColumnName("reorder_click_count")
             .Property(x => x.OfdFilamentId).HasColumnName("ofd_filament_id")
             .Property(x => x.OfdVariantId).HasColumnName("ofd_variant_id")
+            .Property(x => x.OfdVariantUuid).HasColumnName("ofd_variant_uuid")
             .Property(x => x.CreatedAt).HasColumnName("created_at")
             .Property(x => x.UpdatedAt).HasColumnName("updated_at");
 
@@ -106,6 +108,7 @@ public static class SpoolManagerMappings
             .Property(x => x.UserId).HasColumnName("user_id")
             .Property(x => x.Username).HasColumnName("username")
             .Property(x => x.Type).HasColumnName("type")
+            .Property(x => x.ProductName).HasColumnName("product_name")
             .Property(x => x.Brand).HasColumnName("brand")
             .Property(x => x.ColorHex).HasColumnName("color_hex")
             .Property(x => x.ColorName).HasColumnName("color_name")

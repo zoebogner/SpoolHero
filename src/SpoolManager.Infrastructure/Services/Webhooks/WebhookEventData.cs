@@ -66,6 +66,7 @@ public class WebhookMaterialData
     public Guid Id { get; init; }
     public string Brand { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
+    public string? ProductName { get; init; }
     public string? ColorName { get; init; }
     public string ColorHex { get; init; } = "FFFFFF";
     public decimal DiameterMm { get; init; }
@@ -75,6 +76,7 @@ public class WebhookMaterialData
         Id = m.Id,
         Brand = m.Brand,
         Type = m.Type,
+        ProductName = m.ProductName,
         ColorName = m.ColorName,
         ColorHex = m.ColorHex,
         DiameterMm = m.DiameterMm

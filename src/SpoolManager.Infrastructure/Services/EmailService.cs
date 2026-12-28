@@ -3,6 +3,7 @@ using MailKit.Security;
 using MimeKit;
 using SpoolManager.Infrastructure.Data;
 using SpoolManager.Infrastructure.Repositories;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services;
@@ -149,7 +150,7 @@ public class EmailService : IEmailService
         if (cfg == null || !cfg.IsEnabled)
             return;
         var materialName = spool.FilamentMaterial != null
-            ? $"{spool.FilamentMaterial.Brand} {spool.FilamentMaterial.Type}"
+            ? spool.FilamentMaterial.FullName()
             : "Unknown";
         foreach (var u in recipients.Where(r => r.NotifySpoolLow))
         {

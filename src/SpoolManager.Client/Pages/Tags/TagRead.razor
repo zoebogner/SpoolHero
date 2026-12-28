@@ -121,7 +121,7 @@
                             @($"{Math.Round(_spool.RemainingPercent)} %")
                         </SpoolRing>
                         <div class="min-w-0">
-                            <span class="small text-muted d-block text-truncate">@_spool.MaterialBrand @_spool.MaterialType · #@_spool.MaterialColorHex</span>
+                            <span class="small text-muted d-block text-truncate">@_spool.MaterialBrand @_spool.MaterialLabel · #@_spool.MaterialColorHex</span>
                             <h2 class="scan-result-title" id="scan-result-title">@(_spool.MaterialColorName ?? _current.EntityName)</h2>
                             <span class="d-block">
                                 <strong>@Math.Round(_spool.RemainingWeightGrams) g</strong>
@@ -202,7 +202,7 @@
                                     <SpoolRing ColorHex="@s.MaterialColorHex" Percent="@s.RemainingPercent" Size="36" />
                                     <span class="min-w-0 flex-grow-1">
                                         <span class="d-block fw-semibold text-truncate">@(s.MaterialColorName ?? "#" + s.MaterialColorHex)</span>
-                                        <span class="d-block small text-muted text-truncate">@s.MaterialBrand @s.MaterialType · @Math.Round(s.RemainingWeightGrams) g</span>
+                                        <span class="d-block small text-muted text-truncate">@s.MaterialBrand @s.MaterialLabel · @Math.Round(s.RemainingWeightGrams) g</span>
                                     </span>
                                     <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
                                 </a>

@@ -47,7 +47,7 @@
                     @foreach (var w in Warnings)
                     {
                         <li>
-                            <span>@w.Brand @w.Type @(w.ColorName != null ? $"– {w.ColorName}" : "")</span>
+                            <span>@w.FullName @(w.ColorName != null ? $"– {w.ColorName}" : "")</span>
                             @if (w.IsGlobal)
                             {
                                 <a href="/materials/@w.Id/suggest">@L["material.action.suggest"]</a>

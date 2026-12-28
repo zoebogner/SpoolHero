@@ -68,6 +68,11 @@ else
                             <input id="amfBrand" class="form-control @Invalid("brand")" @bind="_form.Brand" @bind:event="oninput" required placeholder="Prusament" />
                             @if (_errors.ContainsKey("brand")) { <div class="invalid-feedback">@_errors["brand"]</div> }
                         </div>
+                        <div class="col-12">
+                            <label class="form-label" for="amfProduct">@L["material.product"] <span class="text-muted fw-normal">@L["common.optional"]</span></label>
+                            <input id="amfProduct" class="form-control" @bind="_form.ProductName" @bind:event="oninput" maxlength="200" placeholder="@L["material.product.placeholder"]" autocomplete="off" aria-describedby="amfProductHint" />
+                            <div class="form-text" id="amfProductHint">@L["material.product.hint"]</div>
+                        </div>
                     </div>
                 </section>
 
@@ -194,7 +199,7 @@ else
                 <div class="sh-card amf-preview">
                     <p class="amf-preview-label">@L["admin.materials.preview"]</p>
                     <SpoolRing ColorHex="@_form.ColorHex" Percent="100" Size="112" AriaLabel="@($"{_form.Brand} {_form.Type} #{_form.ColorHex}")" />
-                    <div class="amf-preview-name">@(string.IsNullOrWhiteSpace(_form.Brand) && string.IsNullOrWhiteSpace(_form.Type) ? L["admin.materials.preview.empty"] : $"{_form.Brand} {_form.Type}")</div>
+                    <div class="amf-preview-name">@(string.IsNullOrWhiteSpace(_form.Brand) && string.IsNullOrWhiteSpace(_form.Type) ? L["admin.materials.preview.empty"] : MaterialNames.Full(_form.Brand, _form.Type, _form.ProductName))</div>
                     <div class="text-muted small">@(string.IsNullOrWhiteSpace(_form.ColorName) ? "#" + _form.ColorHex : $"{_form.ColorName} · #{_form.ColorHex}")</div>
                     <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
                         @if (_form.MinTempCelsius > 0 || _form.MaxTempCelsius > 0)

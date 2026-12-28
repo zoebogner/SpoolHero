@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using SpoolManager.Shared.DTOs.Materials;
 
@@ -36,12 +37,13 @@ public class MaterialService
             result = result.Where(m =>
                 m.Brand.Contains(t, StringComparison.OrdinalIgnoreCase)
                 || m.Type.Contains(t, StringComparison.OrdinalIgnoreCase)
+                || (m.ProductName?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (m.ColorName?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false));
         }
         return result.ToList();
     }
 
-    public async Task<PaginatedResult<MaterialSummaryDto>> GetPagedAsync(int page = 0, int pageSize = 50, string? type = null, string? brand = null, string? color = null, string? sortBy = null, bool sortAsc = true,
+    public async Task<PaginatedResult<MaterialSummaryDto>> GetPagedAsync(int page = 0, int pageSize = 50, string? type = null, string? brand = null, string? product = null, string? color = null, string? sortBy = null, bool sortAsc = true,
         string? scope = null, bool onSpoolOnly = false, bool favoritesOnly = false)
     {
         var qs = new List<string> { $"page={page}", $"pageSize={pageSize}" };
@@ -49,6 +51,8 @@ public class MaterialService
             qs.Add($"type={Uri.EscapeDataString(type)}");
         if (!string.IsNullOrWhiteSpace(brand))
             qs.Add($"brand={Uri.EscapeDataString(brand)}");
+        if (!string.IsNullOrWhiteSpace(product))
+            qs.Add($"product={Uri.EscapeDataString(product)}");
         if (!string.IsNullOrWhiteSpace(color))
             qs.Add($"color={Uri.EscapeDataString(color)}");
         if (!string.IsNullOrWhiteSpace(sortBy))
@@ -63,6 +67,16 @@ public class MaterialService
             qs.Add("favorites=true");
         return await _http.GetFromJsonAsync<PaginatedResult<MaterialSummaryDto>>($"api/materials/paged?{string.Join("&", qs)}")
             ?? new PaginatedResult<MaterialSummaryDto>();
+    }
+
+    /// <summary>The material that fits the data of an OpenSpool tag best, or null.</summary>
+    public async Task<FilamentMaterialDto?> FindForTagAsync(string? brand, string? type, string? subtype, string? colorHex)
+    {
+        var query = string.Join("&", new[] { ("brand", brand), ("type", type), ("subtype", subtype), ("color", colorHex) }
+            .Where(p => !string.IsNullOrWhiteSpace(p.Item2)).Select(p => $"{p.Item1}={Uri.EscapeDataString(p.Item2!)}"));
+        using var response = await _http.GetAsync($"api/materials/match?{query}");
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadFromJsonAsync<FilamentMaterialDto>();
     }
 
     public Task<FilamentMaterialDto?> GetByIdAsync(Guid id) => _http.GetFromJsonAsync<FilamentMaterialDto>($"api/materials/{id}");

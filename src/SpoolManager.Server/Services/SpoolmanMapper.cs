@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using SpoolManager.Shared.DTOs.Spoolman;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Server.Services;
@@ -80,7 +81,7 @@ public static class SpoolmanMapper
     public static SpoolmanFilamentResponse ToFilament(Spool spool)
     {
         var material = spool.FilamentMaterial;
-        var nameParts = new[] { material?.Type, material?.ColorName }.Where(p => !string.IsNullOrWhiteSpace(p));
+        var nameParts = new[] { material?.ProductLabel(), material?.ColorName }.Where(p => !string.IsNullOrWhiteSpace(p));
         return new SpoolmanFilamentResponse
         {
             Id = spool.SpoolmanId,

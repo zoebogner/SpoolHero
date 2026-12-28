@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SpoolManager.Infrastructure.Repositories;
 using SpoolManager.Server.Filters;
 using SpoolManager.Shared.DTOs.Tags;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Server.Controllers;
@@ -83,7 +84,7 @@ public class InventoryController : ControllerBase
                         if (spool != null)
                         {
                             var name = spool.FilamentMaterial != null
-                                ? $"{spool.FilamentMaterial.Brand} {spool.FilamentMaterial.Type}"
+                                ? spool.FilamentMaterial.FullName()
                                 : $"Spule #{parsedSpoolId}";
                             return Ok(new InventoryIdentifyResult { EntityType = "spool", EntityId = spool.Id, EntityName = name });
                         }
@@ -100,7 +101,7 @@ public class InventoryController : ControllerBase
             if (spool != null)
             {
                 var name = spool.FilamentMaterial != null
-                    ? $"{spool.FilamentMaterial.Brand} {spool.FilamentMaterial.Type}"
+                    ? spool.FilamentMaterial.FullName()
                     : $"Spule #{spool.Id}";
                 return Ok(new InventoryIdentifyResult { EntityType = "spool", EntityId = spool.Id, EntityName = name });
             }

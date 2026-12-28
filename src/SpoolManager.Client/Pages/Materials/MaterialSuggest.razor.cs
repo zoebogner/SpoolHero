@@ -28,6 +28,7 @@ public partial class MaterialSuggest
     private string _type = string.Empty;
     private string _brand = string.Empty;
     private string _colorHex = "FFFFFF";
+    private string? _productName;
     private string? _colorName;
     private int _minTemp;
     private int _maxTemp;
@@ -68,6 +69,7 @@ public partial class MaterialSuggest
             _type = _existingMaterial.Type;
             _brand = _existingMaterial.Brand;
             _colorHex = _existingMaterial.ColorHex;
+            _productName = _existingMaterial.ProductName;
             _colorName = _existingMaterial.ColorName;
             _minTemp = _existingMaterial.MinTempCelsius;
             _maxTemp = _existingMaterial.MaxTempCelsius;
@@ -101,6 +103,7 @@ public partial class MaterialSuggest
         {
             MaterialId = MaterialId,
             Type = _type.Trim(),
+            ProductName = string.IsNullOrWhiteSpace(_productName) ? null : _productName.Trim(),
             Brand = _brand.Trim(),
             ColorHex = _colorHex,
             ColorName = string.IsNullOrWhiteSpace(_colorName) ? null : _colorName.Trim(),
@@ -142,6 +145,7 @@ public partial class MaterialSuggest
         _type = string.Empty;
         _brand = string.Empty;
         _colorHex = "FFFFFF";
+        _productName = null;
         _colorName = null;
         _minTemp = 0;
         _maxTemp = 0;

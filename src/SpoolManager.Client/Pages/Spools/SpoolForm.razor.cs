@@ -27,7 +27,6 @@ public partial class SpoolForm
     [Inject] private LocalizationService L { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private ProjectService Project { get; set; } = default!;
-    [Inject] private HttpClient Http { get; set; } = default!;
     [Inject] private TagService Tags { get; set; } = default!;
 
     private bool _loading = true;
@@ -148,30 +147,12 @@ public partial class SpoolForm
 
             if (!string.IsNullOrEmpty(brand) || !string.IsNullOrEmpty(type))
             {
-                var searchQ = $"{brand} {type}".Trim();
-                var candidates = await Http.GetFromJsonAsync<List<FilamentMaterialDto>>(
-                    $"api/materials/search?q={Uri.EscapeDataString(searchQ)}&limit=20") ?? [];
-
-                var match = candidates.FirstOrDefault(m =>
-                    string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Type, type, StringComparison.OrdinalIgnoreCase) &&
-                    (colorHex == null || string.Equals(m.ColorHex, colorHex, StringComparison.OrdinalIgnoreCase)));
-
-                match ??= candidates.FirstOrDefault(m =>
-                    string.Equals(m.Brand, brand, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Type, type, StringComparison.OrdinalIgnoreCase));
+                var subtype = root.TryGetProperty("subtype", out var st) ? st.ToString() : null;
+                var match = await Materials.FindForTagAsync(brand, type, subtype, colorHex);
 
                 if (match != null)
                 {
-                    _selectedMaterial = match;
-                    _form.FilamentMaterialId = match.Id;
-                    if (match.WeightGrams is > 0)
-                    {
-                        _form.RemainingWeightGrams = match.WeightGrams.Value;
-                        _form.RemainingPercent = 100;
-                    }
-                    if (string.IsNullOrEmpty(_form.ReorderUrl) && match.ReorderUrl != null)
-                        _form.ReorderUrl = match.ReorderUrl;
+                    OnMaterialPicked(match);
                     _nfcImportSuccess = true;
                 }
                 else

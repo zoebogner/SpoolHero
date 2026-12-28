@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
+
 namespace SpoolManager.Shared.DTOs.Suggestions;
 
 public class MaterialSuggestionDto
@@ -8,6 +11,8 @@ public class MaterialSuggestionDto
     public Guid UserId { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string Brand { get; set; } = string.Empty;
     public string ColorHex { get; set; } = "FFFFFF";
     public string? ColorName { get; set; }
@@ -25,12 +30,18 @@ public class MaterialSuggestionDto
     public string? AdminNotes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
+
+    /// <summary>Type and product for display, without the brand.</summary>
+    [JsonIgnore] public string ProductLabel => MaterialNames.Label(Brand, Type, ProductName);
+    [JsonIgnore] public string FullName => MaterialNames.Full(Brand, Type, ProductName);
 }
 
 public class CreateSuggestionRequest
 {
     public Guid? MaterialId { get; set; }
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string Brand { get; set; } = string.Empty;
     public string ColorHex { get; set; } = "FFFFFF";
     public string? ColorName { get; set; }

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Services;
@@ -30,6 +31,7 @@ public class OpenSpoolService : IOpenSpoolService
             Protocol = "openspool",
             Version = "1.0",
             Type = material.Type,
+            Subtype = material.ProductVariant(),
             ColorHex = NearestOpenSpoolHex(material.ColorHex),
             Brand = material.Brand,
             MinTemp = material.MinTempCelsius,
@@ -40,7 +42,7 @@ public class OpenSpoolService : IOpenSpoolService
         return JsonSerializer.Serialize(payload, _jsonOptions);
     }
 
-    private static string NearestOpenSpoolHex(string colorHex)
+    internal static string NearestOpenSpoolHex(string colorHex)
     {
         var clean = colorHex.TrimStart('#');
         if (clean.Length != 6)
@@ -207,6 +209,9 @@ public class OpenSpoolService : IOpenSpoolService
         public string? Protocol { get; set; }
         public string? Version { get; set; }
         public string? Type { get; set; }
+        // The product, e.g. "CF". Not part of OpenSpool, so readers that do not know it ignore it. It is an object so
+        // that whatever another tool stores here cannot make the whole tag unreadable.
+        public object? Subtype { get; set; }
         public string? ColorHex { get; set; }
         public string? Brand { get; set; }
         public int? MinTemp { get; set; }

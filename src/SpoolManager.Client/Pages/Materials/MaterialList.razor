@@ -71,6 +71,11 @@
         </datalist>
     </div>
     <div class="mat-filter">
+        <label class="visually-hidden" for="mat-product">@L["material.product"]</label>
+        <input id="mat-product" type="search" class="form-control" placeholder="@L["material.filter.product"]"
+               value="@_productFilter" @oninput="OnProductChanged" autocomplete="off" />
+    </div>
+    <div class="mat-filter">
         <label class="visually-hidden" for="mat-color">@L["material.filter.color.label"]</label>
         <input id="mat-color" type="search" class="form-control" list="color-list" placeholder="@L["material.filter.color"]"
                value="@_colorFilter" @oninput="OnColorChanged" autocomplete="off" />
@@ -194,7 +199,7 @@ else
                                 </div>
                             </div>
                         </td>
-                        <td class="fw-semibold">@m.Type</td>
+                        <td class="fw-semibold">@m.ProductLabel</td>
                         <td>@m.Brand</td>
                         <td class="text-nowrap">
                             @TempText(m)
@@ -232,7 +237,7 @@ else
                 <div class="mat-card-head">
                     <SpoolRing ColorHex="@m.ColorHex" Percent="100" Size="48" />
                     <div class="min-w-0 flex-grow-1">
-                        <div class="small text-muted text-truncate">@m.Brand · @m.Type</div>
+                        <div class="small text-muted text-truncate">@m.Brand · @m.ProductLabel</div>
                         <div class="fw-semibold text-truncate">@(m.ColorName ?? "#" + m.ColorHex)</div>
                         <div class="small text-muted">
                             @TempText(m) · @m.DiameterMm.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) mm
@@ -288,7 +293,7 @@ else
             <div class="mat-ident my-3">
                 <SpoolRing ColorHex="@_deleteTarget.ColorHex" Percent="100" Size="44" />
                 <div>
-                    <div class="fw-semibold">@_deleteTarget.Brand @_deleteTarget.Type</div>
+                    <div class="fw-semibold">@_deleteTarget.FullName</div>
                     <div class="small text-muted">@(_deleteTarget.ColorName ?? "#" + _deleteTarget.ColorHex)</div>
                 </div>
             </div>

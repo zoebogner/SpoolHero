@@ -114,7 +114,7 @@ public partial class OrcaExportService : IOrcaExportService
 
     private static string BuildPresetName(FilamentMaterialDto material)
     {
-        var name = $"{material.Brand} {material.Type}";
+        var name = material.FullName;
         if (!string.IsNullOrWhiteSpace(material.ColorName))
             name += $" - {material.ColorName}";
         return name;

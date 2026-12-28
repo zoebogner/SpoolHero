@@ -8,6 +8,7 @@ using SpoolManager.Shared.DTOs.Admin;
 using SpoolManager.Shared.DTOs.Materials;
 using SpoolManager.Shared.DTOs.Suggestions;
 using SpoolManager.Shared.DTOs.Tickets;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Server.Controllers;
@@ -72,7 +73,7 @@ public class AdminController : ControllerBase
         var id = await _materials.CreateAsync(material);
         var created = await _materials.GetByIdAsync(id);
         await _audit.LogAsync("admin.material.create", userId: UserId, username: UserName,
-            entityType: "material", entityId: id.ToString(), entityName: $"{request.Brand} {request.Type}",
+            entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             ipAddress: ClientIp);
         return CreatedAtAction(nameof(GetGlobalMaterials), new { }, MapMaterialToDto(created!));
     }
@@ -89,7 +90,7 @@ public class AdminController : ControllerBase
         material.UpdatedAt = DateTime.UtcNow;
         await _materials.UpdateAsync(material);
         await _audit.LogAsync("admin.material.update", userId: UserId, username: UserName,
-            entityType: "material", entityId: id.ToString(), entityName: $"{material.Brand} {material.Type}",
+            entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             ipAddress: ClientIp);
         return Ok(MapMaterialToDto((await _materials.GetByIdAsync(id))!));
     }
@@ -103,7 +104,7 @@ public class AdminController : ControllerBase
         if (material == null || material.ProjectId != null)
             return NotFound();
         await _audit.LogAsync("admin.material.delete", userId: UserId, username: UserName,
-            entityType: "material", entityId: id.ToString(), entityName: $"{material.Brand} {material.Type}",
+            entityType: "material", entityId: id.ToString(), entityName: material.FullName(),
             ipAddress: ClientIp);
         await _materials.DeleteAsync(id);
         return NoContent();
@@ -111,7 +112,7 @@ public class AdminController : ControllerBase
 
     private static FilamentMaterialDto MapMaterialToDto(FilamentMaterial m) => new()
     {
-        Id = m.Id, Type = m.Type, ColorHex = m.ColorHex, Brand = m.Brand,
+        Id = m.Id, Type = m.Type, ProductName = m.ProductName, ColorHex = m.ColorHex, Brand = m.Brand,
         MinTempCelsius = m.MinTempCelsius, MaxTempCelsius = m.MaxTempCelsius,
         ColorName = m.ColorName, DiameterMm = m.DiameterMm, WeightGrams = m.WeightGrams, SpoolWeightGrams = m.SpoolWeightGrams,
         BedTempCelsius = m.BedTempCelsius, DensityGCm3 = m.DensityGCm3,
@@ -399,7 +400,7 @@ public class AdminController : ControllerBase
             {
                 var mat = await _materials.GetByIdAsync(s.MaterialId.Value);
                 if (mat != null)
-                materialName = $"{mat.Brand} {mat.Type}";
+                materialName = mat.FullName();
             }
             result.Add(MapSuggestionToDto(s, materialName));
         }
@@ -437,6 +438,8 @@ public class AdminController : ControllerBase
                 if (existing != null)
                 {
                     existing.Type = suggestion.Type;
+                    // Suggestions made before product names existed have none; they must not clear it.
+                    existing.ProductName = suggestion.ProductName ?? existing.ProductName;
                     existing.Brand = suggestion.Brand;
                     existing.ColorHex = suggestion.ColorHex;
                     existing.ColorName = suggestion.ColorName;
@@ -459,6 +462,7 @@ public class AdminController : ControllerBase
                 var newMaterial = new FilamentMaterial
                 {
                     Type = suggestion.Type,
+                    ProductName = suggestion.ProductName,
                     Brand = suggestion.Brand,
                     ColorHex = suggestion.ColorHex,
                     ColorName = suggestion.ColorName,
@@ -483,7 +487,7 @@ public class AdminController : ControllerBase
 
         await _audit.LogAsync($"admin.suggestion.{request.Status}", userId: UserId, username: UserName,
             entityType: "suggestion", entityId: id.ToString(),
-            entityName: $"{suggestion.Brand} {suggestion.Type}",
+            entityName: MaterialNames.Full(suggestion.Brand, suggestion.Type, suggestion.ProductName),
             ipAddress: ClientIp);
 
         return NoContent();
@@ -493,7 +497,7 @@ public class AdminController : ControllerBase
     {
         Id = s.Id, MaterialId = s.MaterialId, MaterialName = materialName,
         UserId = s.UserId, Username = s.Username,
-        Type = s.Type, Brand = s.Brand, ColorHex = s.ColorHex, ColorName = s.ColorName,
+        Type = s.Type, ProductName = s.ProductName, Brand = s.Brand, ColorHex = s.ColorHex, ColorName = s.ColorName,
         MinTempCelsius = s.MinTempCelsius, MaxTempCelsius = s.MaxTempCelsius,
         BedTempCelsius = s.BedTempCelsius, DiameterMm = s.DiameterMm,
         DensityGCm3 = s.DensityGCm3, DryTempCelsius = s.DryTempCelsius,
@@ -528,7 +532,7 @@ public class AdminController : ControllerBase
             InProgressTickets = await _tickets.CountByStatusAsync(TicketStatus.InProgress),
             TopClickedMaterials = topClicked.Select(m => new MaterialClickDto
             {
-                Id = m.Id, Brand = m.Brand, Type = m.Type,
+                Id = m.Id, Brand = m.Brand, Type = m.Type, ProductName = m.ProductName,
                 ColorHex = m.ColorHex, ClickCount = m.ReorderClickCount
             }).ToList()
         };

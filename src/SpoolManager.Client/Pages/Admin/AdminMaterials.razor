@@ -128,7 +128,7 @@ else
                                     <SpoolRing ColorHex="@m.ColorHex" Percent="100" Size="40" />
                                     <div class="min-w-0">
                                         <div class="fw-semibold text-truncate">
-                                            @m.Brand @m.Type
+                                            @m.FullName
                                             @if (!string.IsNullOrEmpty(m.OfdFilamentId))
                                             {
                                                 <span class="sh-chip sh-chip-sm ms-1" title="@L["admin.materials.ofd.hint"]">OFD</span>
@@ -158,16 +158,16 @@ else
                                     @if (m.ReorderUrl != null)
                                     {
                                         <a href="@m.ReorderUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary am-icon-btn"
-                                           aria-label="@L.Format("admin.materials.open.shop", m.Brand + " " + m.Type)" title="@L["material.reorder"]">
+                                           aria-label="@L.Format("admin.materials.open.shop", m.FullName)" title="@L["material.reorder"]">
                                             <i class="bi bi-cart" aria-hidden="true"></i>
                                         </a>
                                     }
                                     <a href="/admin/materials/@m.Id/edit" class="btn btn-sm btn-outline-secondary am-icon-btn"
-                                       aria-label="@L.Format("admin.materials.edit.aria", m.Brand + " " + m.Type)" title="@L["common.edit"]">
+                                       aria-label="@L.Format("admin.materials.edit.aria", m.FullName)" title="@L["common.edit"]">
                                         <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </a>
                                     <button type="button" class="btn btn-sm btn-outline-danger am-icon-btn" @onclick="() => _deleteTarget = m"
-                                            aria-label="@L.Format("admin.materials.delete.aria", m.Brand + " " + m.Type)" title="@L["common.delete"]">
+                                            aria-label="@L.Format("admin.materials.delete.aria", m.FullName)" title="@L["common.delete"]">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -189,7 +189,7 @@ else
                 <div class="d-flex align-items-center gap-3 my-3">
                     <SpoolRing ColorHex="@_deleteTarget.ColorHex" Percent="100" Size="48" />
                     <div>
-                        <div class="fw-semibold">@_deleteTarget.Brand @_deleteTarget.Type</div>
+                        <div class="fw-semibold">@_deleteTarget.FullName</div>
                         <div class="small text-muted">@_deleteTarget.ColorName</div>
                     </div>
                 </div>

@@ -116,7 +116,7 @@ public class SpoolsController : ControllerBase
         if (spool == null)
             return NotFound();
 
-        var name = spool.FilamentMaterial != null ? $"{spool.FilamentMaterial.Brand} {spool.FilamentMaterial.Type}" : $"Spool #{id}";
+        var name = spool.FilamentMaterial != null ? spool.FilamentMaterial.FullName() : $"Spool #{id}";
         await _audit.LogAsync("spool.delete",
             userId: UserId, username: UserName,
             entityType: "spool", entityId: id.ToString(), entityName: name,
@@ -188,7 +188,7 @@ public class SpoolsController : ControllerBase
         spool.UpdatedAt = DateTime.UtcNow;
         await _spools.UpdateAsync(spool);
 
-        var name = spool.FilamentMaterial != null ? $"{spool.FilamentMaterial.Brand} {spool.FilamentMaterial.Type}" : $"Spool #{id}";
+        var name = spool.FilamentMaterial != null ? spool.FilamentMaterial.FullName() : $"Spool #{id}";
         await _audit.LogAsync("spool.consume",
             userId: UserId, username: UserName,
             entityType: "spool", entityId: id.ToString(), entityName: name,
@@ -255,6 +255,7 @@ public class SpoolsController : ControllerBase
         ProjectId = s.ProjectId,
         FilamentMaterialId = s.FilamentMaterialId,
         MaterialType = s.FilamentMaterial?.Type ?? string.Empty,
+        MaterialProductName = s.FilamentMaterial?.ProductName,
         MaterialBrand = s.FilamentMaterial?.Brand ?? string.Empty,
         MaterialColorHex = s.FilamentMaterial?.ColorHex ?? "FFFFFF",
         MaterialColorName = s.FilamentMaterial?.ColorName,

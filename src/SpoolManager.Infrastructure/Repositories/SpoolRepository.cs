@@ -55,7 +55,7 @@ public class SpoolRepository : ISpoolRepository
         if (!string.IsNullOrWhiteSpace(search))
         {
             var matchingMaterialIds = await _db.FilamentMaterials
-                .Where(m => m.Brand.Contains(search) || m.Type.Contains(search))
+                .Where(m => m.Brand.Contains(search) || m.Type.Contains(search) || (m.ProductName != null && m.ProductName.Contains(search)))
                 .Select(m => m.Id).ToListAsync();
             query = query.Where(s => (s.RfidTagUid != null && s.RfidTagUid.Contains(search))
                 || (s.OwnerName != null && s.OwnerName.Contains(search))

@@ -25,7 +25,7 @@ else
             <button type="button" class="qp-item" aria-pressed="@(selected ? "true" : "false")" @onclick="() => Toggle(g.MaterialId)">
                 <SpoolRing ColorHex="@g.ColorHex" Percent="@g.Percent" Size="40" />
                 <span class="qp-text">
-                    <span class="fw-semibold text-truncate">@g.Brand @g.Type</span>
+                    <span class="fw-semibold text-truncate">@g.Brand @g.Label</span>
                     <span class="small text-muted text-truncate">@(g.ColorName ?? "#" + g.ColorHex) · @L.Format("material.quickpick.spools", g.Count)</span>
                 </span>
                 <i class="bi @(selected ? "bi-check-circle-fill qp-check" : "bi-plus-circle text-muted")" aria-hidden="true"></i>

@@ -65,7 +65,7 @@ else
                     <span class="sh-chip sh-chip-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@L["dashboard.attention.low.kind"]</span>
                 }
                 <span class="sh-chip"><span class="sh-color-swatch" style="background:#@s.MaterialColorHex" aria-hidden="true"></span>@SpoolUi.ColorLabel(s)</span>
-                <span class="sh-chip">@s.MaterialType</span>
+                <span class="sh-chip">@s.MaterialLabel</span>
                 @if (_material != null)
                 {
                     <span class="sh-chip">@_material.DiameterMm.ToString("0.##") mm</span>
@@ -400,7 +400,7 @@ else
                 <div><dt>@L["spool.purchased"]</dt><dd>@(s.PurchasedAt is { } pd ? SpoolUi.PlainDate(pd) : "–")</dd></div>
                 <div><dt>@L["spool.price"]</dt><dd>@(s.PurchasePrice?.ToString("C") ?? "–")</dd></div>
                 <div><dt>@L["spool.weigh.tare"]</dt><dd>@(SpoolWeightCalculator.EffectiveTare(s.EmptySpoolWeightGrams, s.MaterialSpoolWeightGrams) is { } tare ? $"{tare:0.#} g" : "–")</dd></div>
-                <div><dt>@L["spool.material"]</dt><dd><a href="/materials">@s.MaterialBrand @s.MaterialType</a></dd></div>
+                <div><dt>@L["spool.material"]</dt><dd><a href="/materials">@s.MaterialBrand @s.MaterialLabel</a></dd></div>
                 <div><dt title="@L["spoolman.id.hint"]">@L["spoolman.id"]</dt><dd>@(s.SpoolmanId > 0 ? s.SpoolmanId.ToString() : "–")</dd></div>
                 <div><dt>@L["spool.rfid"]</dt><dd>@if (s.RfidTagUid != null) { <code>@s.RfidTagUid</code> } else { <span>–</span> }</dd></div>
                 <div><dt>@L["common.updated"]</dt><dd>@SpoolUi.LocalDateTime(s.UpdatedAt)</dd></div>

@@ -1,9 +1,14 @@
+using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
+
 namespace SpoolManager.Shared.DTOs.Materials;
 
 public class FilamentMaterialDto
 {
     public Guid Id { get; set; }
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string ColorHex { get; set; } = "FFFFFF";
     public string Brand { get; set; } = string.Empty;
     public int MinTempCelsius { get; set; }
@@ -27,12 +32,18 @@ public class FilamentMaterialDto
     public bool IsGlobal { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Type and product for display, without the brand.</summary>
+    [JsonIgnore] public string ProductLabel => MaterialNames.Label(Brand, Type, ProductName);
+    [JsonIgnore] public string FullName => MaterialNames.Full(Brand, Type, ProductName);
 }
 
 public class MaterialSummaryDto
 {
     public Guid Id { get; set; }
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string Brand { get; set; } = string.Empty;
     public string ColorHex { get; set; } = "FFFFFF";
     public string? ColorName { get; set; }
@@ -47,6 +58,10 @@ public class MaterialSummaryDto
     public int? BedTempCelsius { get; set; }
     public int? WeightGrams { get; set; }
     public decimal? PricePerKg { get; set; }
+
+    /// <summary>Type and product for display, without the brand.</summary>
+    [JsonIgnore] public string ProductLabel => MaterialNames.Label(Brand, Type, ProductName);
+    [JsonIgnore] public string FullName => MaterialNames.Full(Brand, Type, ProductName);
 }
 
 public class PaginatedResult<T>
@@ -61,6 +76,8 @@ public class PaginatedResult<T>
 public class CreateMaterialRequest
 {
     public string Type { get; set; } = string.Empty;
+    /// <summary>Product line within the type, e.g. "RAPID PETG" or "PETG-CF".</summary>
+    public string? ProductName { get; set; }
     public string ColorHex { get; set; } = "FFFFFF";
     public string Brand { get; set; } = string.Empty;
     public int MinTempCelsius { get; set; }

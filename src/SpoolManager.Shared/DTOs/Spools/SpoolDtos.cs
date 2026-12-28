@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SpoolManager.Shared.Helpers;
+
 namespace SpoolManager.Shared.DTOs.Spools;
 
 public class SpoolDto
@@ -7,6 +10,7 @@ public class SpoolDto
     public Guid ProjectId { get; set; }
     public Guid FilamentMaterialId { get; set; }
     public string MaterialType { get; set; } = string.Empty;
+    public string? MaterialProductName { get; set; }
     public string MaterialBrand { get; set; } = string.Empty;
     public string MaterialColorHex { get; set; } = "FFFFFF";
     public string? MaterialColorName { get; set; }
@@ -35,6 +39,9 @@ public class SpoolDto
     public decimal? EmptySpoolWeightGrams { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Type and product for display, without the brand.</summary>
+    [JsonIgnore] public string MaterialLabel => MaterialNames.Label(MaterialBrand, MaterialType, MaterialProductName);
 }
 
 public class CreateSpoolRequest

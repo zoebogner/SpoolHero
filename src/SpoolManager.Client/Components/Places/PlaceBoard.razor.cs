@@ -402,7 +402,7 @@ public partial class PlaceBoard : IDisposable
 
     // ── Texts ───────────────────────────────────────────────────────────────
     private static string SpoolName(SpoolDto s) =>
-        string.Join(" ", new[] { s.MaterialBrand, s.MaterialType, s.MaterialColorName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        string.Join(" ", new[] { s.MaterialBrand, s.MaterialLabel, s.MaterialColorName }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
     private string SpoolLabel(SpoolDto s) => L.Format("place.spool.label", SpoolName(s), (int)Math.Round(s.RemainingPercent));
 
