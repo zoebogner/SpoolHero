@@ -42,7 +42,19 @@ public partial class SpoolForm
     private List<string> _owners = [];
     private decimal? _grossWeight;
 
-    private decimal? EffectiveTare => SpoolWeightCalculator.EffectiveTare(_form.EmptySpoolWeightGrams, _selectedMaterial?.SpoolWeightGrams);
+    private decimal? EffectiveTare => SpoolWeightCalculator.EffectiveTare(_form.EmptySpoolWeightGrams, MaterialTare);
+
+    /// <summary>What an empty spool of this size weighs according to the material.</summary>
+    private int? MaterialTare => _selectedMaterial is { } m
+        ? SpoolWeightCalculator.MaterialTare(_form.NominalWeightGrams, m.WeightGrams, m.SpoolWeightGrams, m.SizeOptions) : null;
+
+    /// <summary>Shown empty weight. Only stored with the spool if it differs from the material's.</summary>
+    private decimal? _tare;
+
+    private enum AmountSource { Full, Grams, Percent }
+
+    /// <summary>What the user entered last; the other amounts are calculated from it.</summary>
+    private AmountSource _amount = AmountSource.Full;
 
     /// <summary>Filament on this spool when full; null while the size is unknown.</summary>
     private int? FullWeight => SpoolWeightCalculator.EffectiveNominal(_form.NominalWeightGrams, _selectedMaterial?.WeightGrams);
@@ -87,6 +99,8 @@ public partial class SpoolForm
                 _form.EmptySpoolWeightGrams = spool.EmptySpoolWeightGrams;
                 _form.NominalWeightGrams = spool.NominalWeightGrams;
                 _selectedMaterial = await Materials.GetByIdAsync(spool.FilamentMaterialId);
+                _tare = _form.EmptySpoolWeightGrams ?? MaterialTare;
+                _amount = spool.RemainingWeightGrams > 0 ? AmountSource.Grams : AmountSource.Percent;
             }
             else
             {
@@ -236,76 +250,92 @@ public partial class SpoolForm
             return;
         _selectedMaterial = mat;
         _form.FilamentMaterialId = mat.Id;
-        if (Id.HasValue)
+        if (!Id.HasValue)
         {
-            ApplyGrossWeight();
-            return;
+            // Size and empty weight belong to the previously picked material.
+            _form.NominalWeightGrams = null;
+            _form.EmptySpoolWeightGrams = null;
+            if (string.IsNullOrEmpty(_form.ReorderUrl) && mat.ReorderUrl != null)
+                _form.ReorderUrl = mat.ReorderUrl;
+            if (FullWeight == null && _amount == AmountSource.Percent)
+                _form.RemainingWeightGrams = 0;
         }
-        // Size and empty weight belong to the previously picked material.
-        _form.NominalWeightGrams = null;
-        _form.EmptySpoolWeightGrams = null;
-        _form.RemainingWeightGrams = mat.WeightGrams is > 0 ? mat.WeightGrams.Value : 0;
-        _form.RemainingPercent = 100;
-        if (string.IsNullOrEmpty(_form.ReorderUrl) && mat.ReorderUrl != null)
-            _form.ReorderUrl = mat.ReorderUrl;
-        ApplyGrossWeight();
+        RefreshTare();
+        Recalculate();
     }
 
-    private void PickSize(SpoolSizeOption size)
-    {
-        // Replace the empty weight of another size, but keep one the user has entered.
-        if (_form.EmptySpoolWeightGrams is not { } tare || _selectedMaterial?.SizeOptions.Any(o => o.SpoolWeightGrams == tare) == true)
-            _form.EmptySpoolWeightGrams = size.SpoolWeightGrams;
-        SetNominal(size.WeightGrams);
-    }
+    private void PickSize(SpoolSizeOption size) => SetNominal(size.WeightGrams);
 
-    /// <summary>A new spool starts full; for an existing one the remaining grams stay and only the percentage changes.</summary>
     private void SetNominal(int? value)
     {
         _form.NominalWeightGrams = value;
-        if (FullWeight is not { } full)
-            return;
-        if (Id.HasValue)
-            _form.RemainingPercent = SpoolWeightCalculator.Percent(_form.RemainingWeightGrams, full) ?? _form.RemainingPercent;
-        else
-        {
-            _form.RemainingWeightGrams = full;
-            _form.RemainingPercent = 100;
-        }
-        ApplyGrossWeight();
+        RefreshTare();
+        Recalculate();
     }
 
-    private void SetWeight(decimal value)
+    /// <summary>Takes the empty weight of the new size, but keeps one the user has entered.</summary>
+    private void RefreshTare()
     {
-        _form.RemainingWeightGrams = value;
-        if (FullWeight is { } full)
-            _form.RemainingPercent = Math.Round(value / full * 100m, 1);
+        if (_form.EmptySpoolWeightGrams is { } tare && _selectedMaterial is { } m
+            && (m.SpoolWeightGrams == tare || m.SizeOptions.Any(o => o.SpoolWeightGrams == tare)))
+            _form.EmptySpoolWeightGrams = null;
+        _tare = _form.EmptySpoolWeightGrams ?? MaterialTare;
+    }
+
+    private void SetTare(decimal? value)
+    {
+        _tare = value;
+        _form.EmptySpoolWeightGrams = value is > 0 && value != MaterialTare ? value : null;
+        Recalculate();
     }
 
     private void SetGrossWeight(decimal? value)
     {
         _grossWeight = value;
-        ApplyGrossWeight();
+        Recalculate();
     }
 
-    private void SetTare(decimal? value)
+    private void SetWeight(decimal value)
     {
-        _form.EmptySpoolWeightGrams = value;
-        ApplyGrossWeight();
-    }
-
-    private void ApplyGrossWeight()
-    {
-        if (_grossWeight is not { } gross || EffectiveTare is not { } tare)
-            return;
-        SetWeight(SpoolWeightCalculator.RemainingFromGross(gross, tare));
+        _grossWeight = null;
+        _form.RemainingWeightGrams = value;
+        _amount = AmountSource.Grams;
+        Recalculate();
     }
 
     private void SetPercent(decimal value)
     {
+        _grossWeight = null;
         _form.RemainingPercent = value;
-        if (FullWeight is { } full)
-            _form.RemainingWeightGrams = Math.Round(value / 100m * full, 1);
+        // Without a full weight the percentage says nothing about the grams, so entered grams keep counting.
+        if (FullWeight != null || _form.RemainingWeightGrams <= 0)
+            _amount = AmountSource.Percent;
+        Recalculate();
+    }
+
+    /// <summary>Runs after every change of a weight, so that grams and percentage always match.</summary>
+    private void Recalculate()
+    {
+        if (_grossWeight is { } gross && EffectiveTare is { } tare)
+        {
+            _form.RemainingWeightGrams = SpoolWeightCalculator.RemainingFromGross(gross, tare);
+            _amount = AmountSource.Grams;
+        }
+
+        var full = FullWeight;
+        switch (_amount)
+        {
+            case AmountSource.Full:
+                _form.RemainingWeightGrams = full ?? 0;
+                _form.RemainingPercent = 100;
+                break;
+            case AmountSource.Grams:
+                _form.RemainingPercent = SpoolWeightCalculator.Percent(_form.RemainingWeightGrams, full) ?? _form.RemainingPercent;
+                break;
+            case AmountSource.Percent when full is { } f:
+                _form.RemainingWeightGrams = Math.Round(_form.RemainingPercent / 100m * f, 1);
+                break;
+        }
     }
 
     // ── Validation ────────────────────────────────────────────────────────

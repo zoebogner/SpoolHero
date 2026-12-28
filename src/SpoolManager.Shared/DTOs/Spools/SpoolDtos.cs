@@ -31,6 +31,7 @@ public class SpoolDto
     public string? DryerName { get; set; }
     public int? MaterialDryTimeHours { get; set; }
     public int? MaterialWeightGrams { get; set; }
+    /// <summary>Empty weight of a spool of this size according to the material.</summary>
     public int? MaterialSpoolWeightGrams { get; set; }
     public DateTime? PurchasedAt { get; set; }
     public decimal? PurchasePrice { get; set; }

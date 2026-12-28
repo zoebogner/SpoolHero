@@ -87,9 +87,9 @@ else
                     {
                         <span class="sh-chip sh-chip-sm">@L.Format("spool.chip.nominal", $"{full} g")</span>
                     }
-                    @if (_selectedMaterial.SpoolWeightGrams is > 0)
+                    @if (MaterialTare is { } materialTare)
                     {
-                        <span class="sh-chip sh-chip-sm">@L["spool.weigh.tare"]: @_selectedMaterial.SpoolWeightGrams g</span>
+                        <span class="sh-chip sh-chip-sm">@L["spool.weigh.tare"]: @materialTare g</span>
                     }
                     <span class="sh-chip sh-chip-sm">
                         <span class="sh-color-swatch" style="background:#@_selectedMaterial.ColorHex" aria-hidden="true"></span>
@@ -147,8 +147,8 @@ else
                     <label class="form-label" for="f-tare">@L["spool.weigh.tare"]</label>
                     <div class="input-group">
                         <input id="f-tare" class="form-control" type="number" inputmode="decimal" step="0.1" min="0"
-                               placeholder="@(_selectedMaterial?.SpoolWeightGrams?.ToString() ?? "")"
-                               @bind:get="_form.EmptySpoolWeightGrams" @bind:set="SetTare" @bind:event="oninput" />
+                               placeholder="@(MaterialTare?.ToString() ?? "")" aria-describedby="f-tare-hint"
+                               @bind:get="_tare" @bind:set="SetTare" @bind:event="oninput" />
                         <span class="input-group-text">g</span>
                     </div>
                 </div>
@@ -163,19 +163,31 @@ else
                     </div>
                 </div>
             </div>
+            @if (_form.EmptySpoolWeightGrams == null && MaterialTare != null)
+            {
+                <div class="form-text mt-2" id="f-tare-hint">@L.Format("spool.weigh.tare.prefilled", MaterialTare)</div>
+            }
             @if (_grossWeight.HasValue && EffectiveTare == null)
             {
                 <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L["spool.weigh.tare.missing"]</div>
+            }
+            @if (SpoolWeightCalculator.IsMoreThanFull(_form.RemainingWeightGrams, FullWeight))
+            {
+                <div class="alert alert-warning py-2 mt-3 mb-0" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L.Format("spool.weigh.more.than.full", FullWeight!)</div>
             }
             <div class="row g-3 mt-1">
                 <div class="col-12 col-sm-6">
                     <label class="form-label" for="f-pct">@L["spool.remaining.percent"] <span class="text-danger" aria-hidden="true">*</span></label>
                     <div class="input-group has-validation">
-                        <input id="f-pct" class="form-control @Invalid(PercentInvalid)" type="number" inputmode="decimal" step="0.1" min="0" max="100"
+                        <input id="f-pct" class="form-control @Invalid(PercentInvalid)" type="number" inputmode="decimal" step="0.1" min="0" max="100" aria-describedby="f-pct-hint"
                                @bind:get="_form.RemainingPercent" @bind:set="SetPercent" @bind:event="oninput" />
                         <span class="input-group-text">%</span>
                         <div class="invalid-feedback">@L["spool.validation.percent"]</div>
                     </div>
+                    @if (_selectedMaterial != null)
+                    {
+                        <div class="form-text" id="f-pct-hint">@(FullWeight is { } of ? L.Format("spool.percent.of.full", of) : L["spool.percent.full.unknown"])</div>
+                    }
                 </div>
                 <div class="col-12 col-sm-6 d-flex align-items-end">
                     <div class="d-flex align-items-center gap-3">

@@ -6,6 +6,7 @@ using SpoolManager.Shared.DTOs.Dryers;
 using SpoolManager.Shared.DTOs.Materials;
 using SpoolManager.Shared.DTOs.Printers;
 using SpoolManager.Shared.DTOs.Spools;
+using SpoolManager.Shared.Helpers;
 using Timer = System.Timers.Timer;
 
 namespace SpoolManager.Client.Pages;
@@ -50,7 +51,7 @@ public partial class Home : IDisposable
 
     private sealed record AttentionItem(AttentionKind Kind, SpoolDto? Spool, int Count, string? ReorderUrl, Guid? ReorderMaterialId);
 
-    private sealed record ShelfGroup(string Type, List<SpoolDto> Spools, decimal TotalGrams, decimal CapacityGrams, int LowCount);
+    private sealed record ShelfGroup(string Type, List<SpoolDto> Spools, decimal TotalGrams, int Percent, int LowCount);
 
     private sealed record ActivePlace(string Name, bool IsDryer, Guid Id, List<SpoolDto> Spools);
 
@@ -127,7 +128,7 @@ public partial class Home : IDisposable
                 g.First().MaterialType,
                 [.. g.OrderBy(s => s.RemainingPercent)],
                 g.Sum(s => s.RemainingWeightGrams),
-                g.Sum(s => (decimal)(s.FullWeightGrams ?? 0)),
+                (int)Math.Clamp(Math.Round(SpoolWeightCalculator.GroupPercent([.. g])), 0, 100),
                 g.Count(SpoolUi.IsLow)))
             .OrderByDescending(g => g.Spools.Count).ThenBy(g => g.Type)];
 
@@ -256,7 +257,4 @@ public partial class Home : IDisposable
     private string GroupMeta(int count, decimal grams) => count == 1
         ? L.Format("dashboard.shelf.group.meta.one", SpoolUi.Weight(grams))
         : L.Format("dashboard.shelf.group.meta", count, SpoolUi.Weight(grams));
-
-    private static int Fill(decimal value, decimal capacity) =>
-        capacity <= 0 ? 0 : (int)Math.Clamp(Math.Round(value / capacity * 100), 0, 100);
 }

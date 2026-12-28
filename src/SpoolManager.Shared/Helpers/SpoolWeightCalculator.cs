@@ -1,3 +1,6 @@
+using SpoolManager.Shared.DTOs.Materials;
+using SpoolManager.Shared.DTOs.Spools;
+
 namespace SpoolManager.Shared.Helpers;
 
 /// <summary>
@@ -12,6 +15,22 @@ public static class SpoolWeightCalculator
     /// <summary>Filament on a full spool: the spool's own value wins over the material default.</summary>
     public static int? EffectiveNominal(int? spoolNominal, int? materialNominal) =>
         spoolNominal is > 0 ? spoolNominal : materialNominal is > 0 ? materialNominal : null;
+
+    /// <summary>
+    /// Empty weight of a spool of this size according to the material. Big and small spools weigh differently,
+    /// so the material's own value only counts for its own size. Null if unknown.
+    /// </summary>
+    public static int? MaterialTare(int? spoolNominal, int? materialNominal, int? materialTare, IReadOnlyCollection<SpoolSizeOption> sizes)
+    {
+        var nominal = EffectiveNominal(spoolNominal, materialNominal);
+        if (materialTare is > 0 && (sizes.Count == 0 || nominal == null || nominal == materialNominal))
+            return materialTare;
+        return sizes.FirstOrDefault(s => s.WeightGrams == nominal && s.SpoolWeightGrams is > 0)?.SpoolWeightGrams;
+    }
+
+    /// <summary>More filament than fits on the spool, so its size or empty weight must be wrong. Slightly overfilled spools are fine.</summary>
+    public static bool IsMoreThanFull(decimal remainingGrams, int? nominalGrams) =>
+        nominalGrams is > 0 && remainingGrams > nominalGrams.Value * 1.1m;
 
     /// <summary>Remaining filament in grams for a gross scale reading.</summary>
     public static decimal RemainingFromGross(decimal grossGrams, decimal? tareGrams) =>
@@ -46,5 +65,17 @@ public static class SpoolWeightCalculator
         return percent > 0 && size != fullGrams && Difference(fullGrams) > 0.1m && Difference(size) <= 0.1m
             ? (size, grams, percent)
             : (null, grams, Percent(grams, fullGrams) ?? percent);
+    }
+
+    /// <summary>
+    /// How full a group of spools is, weighted by their size. Only spools with a known full weight count;
+    /// if there are none, it is the average of the percentages.
+    /// </summary>
+    public static decimal GroupPercent(IReadOnlyCollection<SpoolDto> spools)
+    {
+        var known = spools.Where(s => s.FullWeightGrams != null).ToList();
+        if (known.Count > 0)
+            return Math.Min(100, known.Sum(s => s.RemainingWeightGrams) / known.Sum(s => (decimal)s.FullWeightGrams!.Value) * 100m);
+        return spools.Count > 0 ? spools.Average(s => s.RemainingPercent) : 0;
     }
 }
