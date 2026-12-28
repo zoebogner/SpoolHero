@@ -91,6 +91,56 @@ public class OfdImportTests
         Assert.Same(current, Assert.Single(OfdMaterialMerger.Match(variants, [old, current])).Existing);
     }
 
+    // OFD renamed "Red" (u1) to "Crimson" and added another "Red" (u2), which got the old id.
+    private const string Crimson = "crimson,u1,f1,Crimson,#990000,\n";
+    private const string NewRed = "red,u2,f1,Red,#FF0000,\n";
+
+    [Theory]
+    [InlineData(Crimson + NewRed)]
+    [InlineData(NewRed + Crimson)]
+    public void Reused_id_does_not_take_a_material_with_another_uuid(string rows)
+    {
+        var old = Imported("red", "u1");
+        var pairs = OfdMaterialMerger.Match(Parse(rows, ""), [old]);
+        Assert.Equal(2, pairs.Count);
+        Assert.Same(old, pairs.Single(p => p.Variant.Uuid == "u1").Existing);
+        Assert.Null(pairs.Single(p => p.Variant.Uuid == "u2").Existing);
+    }
+
+    [Theory]
+    [InlineData(Crimson + NewRed)]
+    [InlineData(NewRed + Crimson)]
+    public void Reused_id_does_not_take_a_material_in_another_width_either(string rows)
+    {
+        // Only sold in 2.85 mm by now, so the material is no match but still belongs to u1.
+        var old = Imported("red", "u1");
+        var pairs = OfdMaterialMerger.Match(Parse(rows, "s1,crimson,2300,2.85,,,\ns2,red,2300,2.85,,,\n"), [old]);
+        Assert.Equal("u1", pairs.Single(p => p.Existing == old).Variant.Uuid);
+        Assert.Equal(["u1", "u2"], pairs.Where(p => p.Existing == null).Select(p => p.Variant.Uuid).Order());
+    }
+
+    [Fact]
+    public void Same_id_is_the_same_filament_if_ofd_no_longer_lists_the_old_uuid()
+    {
+        var old = Imported("red", "u0");
+        Assert.Same(old, OfdMaterialMerger.Match(Parse(Crimson + NewRed, ""), [old]).Single(p => p.Variant.Uuid == "u2").Existing);
+    }
+
+    [Theory]
+    [InlineData("u1", "u2")]
+    [InlineData("u2", "u1")]
+    public void Merged_material_does_not_go_to_a_variant_that_reuses_its_id(string first, string second)
+    {
+        var rows = new Dictionary<string, string>
+        {
+            ["u1"] = "crimson,u1,f1,Crimson,#990000,\"[\"\"u0\"\"]\"\n",
+            ["u2"] = NewRed
+        };
+        var old = Imported("red", "u0");
+        var pairs = OfdMaterialMerger.Match(Parse(rows[first] + rows[second], ""), [old]);
+        Assert.Equal("u1", Assert.Single(pairs, p => p.Existing == old).Variant.Uuid);
+    }
+
     [Fact]
     public void Tag_contains_the_variant_only_if_there_is_one()
     {

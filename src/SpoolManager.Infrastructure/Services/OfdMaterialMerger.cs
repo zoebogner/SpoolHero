@@ -79,14 +79,18 @@ public static class OfdMaterialMerger
 
     /// <summary>
     /// Pairs every variant with the material it was imported as, if there is one. A material is used at most once.
-    /// The permanent UUID wins, then the derived id, then UUIDs that OFD merged into this variant, always in the
-    /// same width. Materials whose width OFD does not list are kept and only paired to fill in missing details.
+    /// The permanent UUID wins. The derived id is made of names, which OFD can give to another variant after a rename,
+    /// so it only counts for materials without a UUID or with one that OFD no longer lists. UUIDs that OFD merged into
+    /// a variant come before the latter. Materials whose width OFD does not list are kept and only paired to fill in
+    /// missing details.
     /// </summary>
     public static List<(OfdVariant Variant, FilamentMaterial? Existing)> Match(
         IReadOnlyList<OfdVariant> variants, IReadOnlyList<FilamentMaterial> existing)
     {
         var byUuid = existing.Where(m => !string.IsNullOrEmpty(m.OfdVariantUuid)).ToLookup(m => m.OfdVariantUuid!);
         var byId = existing.Where(m => !string.IsNullOrEmpty(m.OfdVariantId)).ToLookup(m => m.OfdVariantId!);
+        var listed = variants.Select(v => v.Uuid).OfType<string>().ToHashSet();
+        var merged = variants.SelectMany(v => v.MovedFrom).ToHashSet();
         var used = new HashSet<Guid>();
         var result = new FilamentMaterial?[variants.Count];
 
@@ -100,19 +104,32 @@ public static class OfdMaterialMerger
             }
         }
 
-        IEnumerable<FilamentMaterial> Same(OfdVariant v) =>
-            (v.Uuid == null ? [] : byUuid[v.Uuid]).Concat(byId[v.Id]);
+        // Every pass runs over all variants, so the order of the CSV rows makes no difference.
+        IEnumerable<FilamentMaterial> Same(OfdVariant v) => v.Uuid == null ? [] : byUuid[v.Uuid];
+        IEnumerable<FilamentMaterial> Legacy(OfdVariant v) => byId[v.Id].Where(IsLegacy);
+        IEnumerable<FilamentMaterial> Merged(OfdVariant v) =>
+            v.MovedFrom.Where(id => !listed.Contains(id)).SelectMany(id => byUuid[id]);
+        IEnumerable<FilamentMaterial> Delisted(OfdVariant v) => byId[v.Id]
+            .Where(m => !IsLegacy(m) && !listed.Contains(m.OfdVariantUuid!) && !merged.Contains(m.OfdVariantUuid!));
+
+        static bool Close(FilamentMaterial m, OfdVariant v) => Math.Abs(m.DiameterMm - v.DiameterMm) <= SameWidthToleranceMm;
 
         Pass(v => Same(v).Where(m => m.DiameterMm == v.DiameterMm));
-        Pass(v => v.MovedFrom.SelectMany(id => byUuid[id]).Where(m => m.DiameterMm == v.DiameterMm));
-        Pass(v => Same(v).Where(m => Math.Abs(m.DiameterMm - v.DiameterMm) <= SameWidthToleranceMm
-            || IsLegacy(m) && m.DiameterMm == OfdCatalog.DefaultDiameterMm));
+        Pass(v => Same(v).Where(m => Close(m, v)));
+        Pass(v => Legacy(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Merged(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Delisted(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Legacy(v).Where(m => Close(m, v) || m.DiameterMm == OfdCatalog.DefaultDiameterMm));
+        Pass(v => Delisted(v).Where(m => Close(m, v)));
 
         var pairs = variants.Select((v, i) => (Variant: v, Existing: result[i])).ToList();
-        foreach (var v in variants.DistinctBy(v => v.Id))
+        foreach (var rest in new[] { Same, Legacy, Delisted })
         {
-            foreach (var m in Same(v).Where(m => used.Add(m.Id)))
-                pairs.Add((v with { DiameterMm = m.DiameterMm, Sizes = [] }, m));
+            foreach (var v in variants.DistinctBy(v => v.Id))
+            {
+                foreach (var m in rest(v).Where(m => used.Add(m.Id)))
+                    pairs.Add((v with { DiameterMm = m.DiameterMm, Sizes = [] }, m));
+            }
         }
         return pairs;
     }
