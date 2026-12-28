@@ -85,9 +85,9 @@ else
                         <span class="sh-chip"><i class="bi bi-wind" aria-hidden="true"></i>@L.Format("spool.chip.dry", _material.DryTempCelsius?.ToString() ?? "–", _material.DryTimeHours?.ToString() ?? "–")</span>
                     }
                 }
-                @if (s.MaterialWeightGrams is > 0)
+                @if (s.FullWeightGrams is > 0)
                 {
-                    <span class="sh-chip">@L.Format("spool.chip.nominal", SpoolUi.Weight(s.MaterialWeightGrams.Value))</span>
+                    <span class="sh-chip">@L.Format("spool.chip.nominal", SpoolUi.Weight(s.FullWeightGrams.Value))</span>
                 }
             </div>
             <div class="detail-actions">

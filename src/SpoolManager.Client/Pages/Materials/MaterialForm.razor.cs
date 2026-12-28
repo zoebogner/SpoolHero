@@ -96,7 +96,7 @@ public partial class MaterialForm
                 BedTempCelsius = m.BedTempCelsius, DensityGCm3 = m.DensityGCm3,
                 DryTempCelsius = m.DryTempCelsius, DryTimeHours = m.DryTimeHours,
                 Notes = m.Notes, ReorderUrl = m.ReorderUrl, PricePerKg = m.PricePerKg,
-                Traits = m.Traits,
+                Traits = m.Traits, SizeOptions = m.SizeOptions,
                 IsPublic = m.IsPublic && !CloneId.HasValue
             };
         }
@@ -162,7 +162,7 @@ public partial class MaterialForm
             DryTempCelsius = _form.DryTempCelsius, DryTimeHours = _form.DryTimeHours,
             Notes = string.IsNullOrWhiteSpace(_form.Notes) ? null : _form.Notes,
             ReorderUrl = string.IsNullOrWhiteSpace(_form.ReorderUrl) ? null : _form.ReorderUrl.Trim(),
-            PricePerKg = _form.PricePerKg, Traits = _form.Traits,
+            PricePerKg = _form.PricePerKg, Traits = _form.Traits, SizeOptions = _form.SizeOptions,
             IsPublic = _form.IsPublic
         };
 

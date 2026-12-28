@@ -141,9 +141,11 @@ public class MaterialsController : ControllerBase
         if (material.ProjectId != ProjectMember.ProjectId)
             return NotFound();
 
+        var weightBefore = material.WeightGrams;
         ApplyRequest(material, request);
         material.UpdatedAt = DateTime.UtcNow;
         await _materials.UpdateAsync(material);
+        await _spools.ApplyMaterialWeightAsync(id, weightBefore, material.WeightGrams);
         return Ok(MapToDto((await _materials.GetByIdAsync(id))!));
     }
 
@@ -295,6 +297,7 @@ public class MaterialsController : ControllerBase
         ReorderUrl = r.ReorderUrl,
         PricePerKg = r.PricePerKg,
         Traits = MaterialTraits.Serialize(r.Traits),
+        SizeOptions = SpoolSizes.Serialize(r.SizeOptions),
         IsPublic = r.IsPublic
     };
 
@@ -341,6 +344,7 @@ public class MaterialsController : ControllerBase
         IsPublic = m.IsPublic, ReorderClickCount = m.ReorderClickCount,
         OfdFilamentId = m.OfdFilamentId, OfdVariantId = m.OfdVariantId,
         Traits = MaterialTraits.Parse(m.Traits),
+        SizeOptions = SpoolSizes.Parse(m.SizeOptions),
         IsGlobal = m.ProjectId == null,
         CreatedAt = m.CreatedAt, UpdatedAt = m.UpdatedAt
     };
@@ -354,6 +358,7 @@ public class MaterialsController : ControllerBase
         DryTempCelsius = d.DryTempCelsius, DryTimeHours = d.DryTimeHours,
         Notes = d.Notes, ReorderUrl = d.ReorderUrl, PricePerKg = d.PricePerKg,
         Traits = MaterialTraits.Serialize(d.Traits),
+        SizeOptions = SpoolSizes.Serialize(d.SizeOptions),
         IsPublic = d.IsPublic
     };
 }

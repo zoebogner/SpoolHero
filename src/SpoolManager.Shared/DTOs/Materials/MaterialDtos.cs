@@ -3,6 +3,12 @@ using SpoolManager.Shared.Helpers;
 
 namespace SpoolManager.Shared.DTOs.Materials;
 
+public class SpoolSizeOption
+{
+    public int WeightGrams { get; set; }
+    public int? SpoolWeightGrams { get; set; }
+}
+
 public class FilamentMaterialDto
 {
     public Guid Id { get; set; }
@@ -30,6 +36,8 @@ public class FilamentMaterialDto
     public string? OfdVariantId { get; set; }
     /// <summary>Trait keys from OFD, e.g. "high_flow".</summary>
     public List<string> Traits { get; set; } = [];
+    /// <summary>Spool sizes this material is sold in (from OFD).</summary>
+    public List<SpoolSizeOption> SizeOptions { get; set; } = [];
     /// <summary>True for materials of the global database (no project), read-only for projects.</summary>
     public bool IsGlobal { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -98,6 +106,8 @@ public class CreateMaterialRequest
     public bool IsPublic { get; set; }
     /// <summary>Only used on creation, so that a cloned material keeps its traits.</summary>
     public List<string> Traits { get; set; } = [];
+    /// <summary>Only used on creation, so that a cloned material keeps its spool sizes.</summary>
+    public List<SpoolSizeOption> SizeOptions { get; set; } = [];
 }
 
 public class UpdateMaterialRequest : CreateMaterialRequest { }

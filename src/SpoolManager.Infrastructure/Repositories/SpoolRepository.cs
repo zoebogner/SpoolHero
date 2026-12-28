@@ -1,5 +1,7 @@
 using LinqToDB;
+using LinqToDB.DataProvider.MySql;
 using SpoolManager.Infrastructure.Data;
+using SpoolManager.Shared.Helpers;
 using SpoolManager.Shared.Models;
 
 namespace SpoolManager.Infrastructure.Repositories;
@@ -17,6 +19,8 @@ public interface ISpoolRepository
     Task<List<Spool>> GetSpoolsNeedingLowNotificationAsync();
     Task<Spool?> GetBySpoolmanIdAsync(int spoolmanId, Guid projectId);
     Task ApplyUsageAsync(Guid spoolId, decimal usedGrams, decimal totalWeightGrams);
+    Task ApplyMaterialWeightAsync(Guid materialId, int? weightBefore, int? weightNow);
+    Task ApplyFirstMaterialWeightsAsync(IReadOnlyDictionary<Guid, int> weights);
 }
 
 public class SpoolRepository : ISpoolRepository
@@ -159,6 +163,52 @@ public class SpoolRepository : ISpoolRepository
         await query
             .Set(s => s.RemainingWeightGrams, s => s.RemainingWeightGrams - usedGrams < 0 ? 0 : s.RemainingWeightGrams - usedGrams)
             .UpdateAsync();
+    }
+
+    /// <summary>After the weight of a material changed: spools without a full weight of their own depend on it.</summary>
+    public async Task ApplyMaterialWeightAsync(Guid materialId, int? weightBefore, int? weightNow)
+    {
+        if (weightNow is not > 0 || weightNow == weightBefore)
+            return;
+        if (weightBefore is not > 0)
+        {
+            await ApplyFirstMaterialWeightsAsync(new Dictionary<Guid, int> { [materialId] = weightNow.Value });
+            return;
+        }
+        decimal full = weightNow.Value;
+        await _db.Spools
+            .Where(s => s.FilamentMaterialId == materialId && s.ConsumedAt == null
+                && s.NominalWeightGrams == null && s.RemainingWeightGrams > 0)
+            .Set(s => s.RemainingPercent, s => s.RemainingWeightGrams >= full ? 100 : s.RemainingWeightGrams / full * 100)
+            .UpdateAsync();
+    }
+
+    /// <summary>The same for materials whose weight was unknown until now, see <see cref="SpoolWeightCalculator.WithFirstFullWeight"/>.</summary>
+    public async Task ApplyFirstMaterialWeightsAsync(IReadOnlyDictionary<Guid, int> weights)
+    {
+        await using var transaction = _db.Transaction == null ? await _db.BeginTransactionAsync() : null;
+        foreach (var chunk in weights.Keys.Chunk(1000))
+        {
+            // A list, because linq2db cannot translate Contains of an array in C# 14.
+            var ids = chunk.ToList();
+            // Locked, so that usage reported in the meantime is not overwritten.
+            var spools = await _db.Spools
+                .Where(s => ids.Contains(s.FilamentMaterialId) && s.ConsumedAt == null && s.NominalWeightGrams == null)
+                .AsMySql().ForUpdateHint()
+                .ToListAsync();
+            foreach (var spool in spools)
+            {
+                var (nominal, grams, percent) = SpoolWeightCalculator.WithFirstFullWeight(
+                    spool.RemainingWeightGrams, spool.RemainingPercent, weights[spool.FilamentMaterialId]);
+                await _db.Spools.Where(s => s.Id == spool.Id)
+                    .Set(s => s.NominalWeightGrams, nominal)
+                    .Set(s => s.RemainingWeightGrams, grams)
+                    .Set(s => s.RemainingPercent, percent)
+                    .UpdateAsync();
+            }
+        }
+        if (transaction != null)
+            await transaction.CommitAsync();
     }
 
     public async Task<Guid> CreateAsync(Spool spool)
