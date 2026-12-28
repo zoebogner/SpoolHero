@@ -4,7 +4,10 @@ using System.Text.Json;
 
 namespace SpoolManager.Infrastructure.Services;
 
-/// <summary>One colour variant of the Open Filament Database with everything SpoolHero uses from it.</summary>
+/// <summary>
+/// One colour variant of the Open Filament Database in one filament width, with everything SpoolHero uses from it.
+/// Widths are not interchangeable, so a variant sold in 1.75 and 2.85 mm counts twice.
+/// </summary>
 public sealed record OfdVariant
 {
     public required string Id { get; init; }
@@ -22,17 +25,20 @@ public sealed record OfdVariant
     public decimal? Density { get; init; }
     public int? DryTemp { get; init; }
     public IReadOnlyList<string> Traits { get; init; } = [];
+    public decimal DiameterMm { get; init; } = OfdCatalog.DefaultDiameterMm;
 }
 
 /// <summary>Turns the OFD CSV exports into <see cref="OfdVariant"/>s.</summary>
 public static class OfdCatalog
 {
     public const int MaxProductNameLength = 200;
+    public const decimal DefaultDiameterMm = 1.75m;
 
-    public static List<OfdVariant> Parse(string brandsCsv, string filamentsCsv, string variantsCsv)
+    public static List<OfdVariant> Parse(string brandsCsv, string filamentsCsv, string variantsCsv, string sizesCsv)
     {
         var brands = ParseCsv(brandsCsv).ToDictionary(b => b["id"], b => b["name"]);
         var filaments = ParseCsv(filamentsCsv).ToDictionary(f => f["id"]);
+        var sizes = ParseCsv(sizesCsv).ToLookup(s => s.GetValueOrDefault("variant_id") ?? string.Empty);
 
         var result = new List<OfdVariant>();
         foreach (var variant in ParseCsv(variantsCsv))
@@ -42,7 +48,7 @@ public static class OfdCatalog
                 continue;
 
             var colorHex = (variant.GetValueOrDefault("color_hex") ?? string.Empty).TrimStart('#');
-            result.Add(new OfdVariant
+            var item = new OfdVariant
             {
                 Id = variant["id"],
                 Uuid = NullIfEmpty(variant.GetValueOrDefault("uuid")),
@@ -59,7 +65,12 @@ public static class OfdCatalog
                 Density = ParseDecimal(filament.GetValueOrDefault("density")),
                 DryTemp = ParseInt(filament.GetValueOrDefault("max_dry_temperature")),
                 Traits = MergeTraits(filament.GetValueOrDefault("traits"), variant.GetValueOrDefault("traits"))
-            });
+            };
+
+            var widths = sizes[variant["id"]]
+                .Select(s => ParseDecimal(s.GetValueOrDefault("diameter")) ?? DefaultDiameterMm)
+                .Distinct().Order().DefaultIfEmpty(DefaultDiameterMm);
+            result.AddRange(widths.Select(w => item with { DiameterMm = w }));
         }
         return result;
     }

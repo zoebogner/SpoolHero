@@ -249,7 +249,7 @@ public partial class SpoolList : IDisposable
     {
         if (terms.Length == 0)
             return true;
-        var text = string.Join(' ', s.MaterialBrand, s.MaterialType, s.MaterialProductName, s.MaterialColorName, "#" + s.MaterialColorHex, s.OwnerName,
+        var text = string.Join(' ', s.MaterialBrand, s.MaterialType, s.MaterialLabel, s.MaterialColorName, "#" + s.MaterialColorHex, s.OwnerName,
             s.PrinterName, s.StorageLocationName, s.DryerName, "#" + SpoolUi.ShortId(s), s.RfidTagUid, s.Notes,
             s.SpoolmanId > 0 ? s.SpoolmanId.ToString() : null);
         return terms.All(t => text.Contains(t, StringComparison.OrdinalIgnoreCase));

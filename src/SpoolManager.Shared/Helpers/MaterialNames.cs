@@ -51,6 +51,10 @@ public static class MaterialNames
 
     public static string ProductLabel(this FilamentMaterial m) => Label(m.Brand, m.Type, m.ProductName);
 
+    /// <summary>" 2.85 mm" for every width but the usual 1.75 mm, to append to a label.</summary>
+    public static string WidthSuffix(decimal diameterMm) => diameterMm is > 0 and not 1.75m
+        ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" {diameterMm:0.00} mm") : string.Empty;
+
     public static string FullName(this FilamentMaterial m) => Full(m.Brand, m.Type, m.ProductName);
 
     public static string? ProductVariant(this FilamentMaterial m) => Variant(m.Brand, m.Type, m.ProductName);

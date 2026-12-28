@@ -6,17 +6,23 @@ namespace SpoolManager.Infrastructure.Services;
 /// <summary>Finds the material that an OpenSpool tag describes among those of its brand and type.</summary>
 public static class TagMaterialMatcher
 {
-    public static FilamentMaterial? Best(IEnumerable<FilamentMaterial> candidates, string? subtype, string? colorHex)
+    private const decimal WidthToleranceMm = 0.2m;
+
+    /// <param name="diameterMm">Null if the tag has none, which means 1.75 mm in all tag formats.</param>
+    public static FilamentMaterial? Best(IEnumerable<FilamentMaterial> candidates, string? subtype, string? colorHex, decimal? diameterMm)
     {
         var product = Words(subtype);
         var color = (colorHex ?? string.Empty).Trim().TrimStart('#');
+        var width = diameterMm ?? OfdCatalog.DefaultDiameterMm;
 
         return candidates
             .Select(m => (Material: m, Product: ProductRank(m, product), Color: ColorRank(m, color)))
             // Tags without a subtype may stand for any product, so there the colour has a say first.
             .OrderByDescending(c => product.Length > 0 || c.Color > 0)
             .ThenByDescending(c => c.Product)
+            .ThenByDescending(c => Math.Abs(c.Material.DiameterMm - width) <= WidthToleranceMm)
             .ThenByDescending(c => c.Color)
+            .ThenBy(c => Math.Abs(c.Material.DiameterMm - width))
             .Select(c => c.Material)
             .FirstOrDefault();
     }

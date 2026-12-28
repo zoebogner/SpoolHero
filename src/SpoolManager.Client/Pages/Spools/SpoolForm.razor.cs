@@ -148,7 +148,8 @@ public partial class SpoolForm
             if (!string.IsNullOrEmpty(brand) || !string.IsNullOrEmpty(type))
             {
                 var subtype = root.TryGetProperty("subtype", out var st) ? st.ToString() : null;
-                var match = await Materials.FindForTagAsync(brand, type, subtype, colorHex);
+                var diameter = root.TryGetProperty("diameter", out var d) ? d.ToString() : null;
+                var match = await Materials.FindForTagAsync(brand, type, subtype, colorHex, diameter);
 
                 if (match != null)
                 {

@@ -11,6 +11,7 @@ public class SpoolDto
     public Guid FilamentMaterialId { get; set; }
     public string MaterialType { get; set; } = string.Empty;
     public string? MaterialProductName { get; set; }
+    public decimal MaterialDiameterMm { get; set; } = 1.75m;
     public string MaterialBrand { get; set; } = string.Empty;
     public string MaterialColorHex { get; set; } = "FFFFFF";
     public string? MaterialColorName { get; set; }
@@ -40,8 +41,9 @@ public class SpoolDto
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    /// <summary>Type and product for display, without the brand.</summary>
-    [JsonIgnore] public string MaterialLabel => MaterialNames.Label(MaterialBrand, MaterialType, MaterialProductName);
+    /// <summary>Type, product and unusual width for display, without the brand.</summary>
+    [JsonIgnore] public string MaterialLabel =>
+        MaterialNames.Label(MaterialBrand, MaterialType, MaterialProductName) + MaterialNames.WidthSuffix(MaterialDiameterMm);
 }
 
 public class CreateSpoolRequest

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -34,6 +35,7 @@ public class OpenSpoolService : IOpenSpoolService
             Subtype = material.ProductVariant(),
             ColorHex = NearestOpenSpoolHex(material.ColorHex),
             Brand = material.Brand,
+            Diameter = material.DiameterMm is > 0 and not 1.75m ? material.DiameterMm : null,
             MinTemp = material.MinTempCelsius,
             MaxTemp = material.MaxTempCelsius,
             SmSpoolId = spoolId?.ToString(),
@@ -102,6 +104,7 @@ public class OpenSpoolService : IOpenSpoolService
                 Type = payload.Type ?? string.Empty,
                 ColorHex = payload.ColorHex ?? "FFFFFF",
                 Brand = payload.Brand ?? string.Empty,
+                DiameterMm = ParseDiameter(payload.Diameter?.ToString()) ?? OfdCatalog.DefaultDiameterMm,
                 MinTempCelsius = payload.MinTemp ?? 0,
                 MaxTempCelsius = payload.MaxTemp ?? 0
             };
@@ -112,6 +115,13 @@ public class OpenSpoolService : IOpenSpoolService
         {
             return new OpenSpoolParseResult(null, false, json, null);
         }
+    }
+
+    /// <summary>Reads a filament width such as "2.85", "2,85" or "2.85 mm"; null if there is none.</summary>
+    public static decimal? ParseDiameter(string? value)
+    {
+        var text = (value ?? string.Empty).Replace("mm", "", StringComparison.OrdinalIgnoreCase).Replace(',', '.').Trim();
+        return decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mm) && mm > 0 ? mm : null;
     }
 
     public byte[] Encode(FilamentMaterial material, Guid? spoolId = null, int? spoolmanId = null)
@@ -204,16 +214,19 @@ public class OpenSpoolService : IOpenSpoolService
         return ms.ToArray();
     }
 
+    // Subtype and Diameter are not part of OpenSpool. They are objects so that whatever another tool stores there
+    // cannot make the whole tag unreadable.
     private class OpenSpoolPayload
     {
         public string? Protocol { get; set; }
         public string? Version { get; set; }
         public string? Type { get; set; }
-        // The product, e.g. "CF". Not part of OpenSpool, so readers that do not know it ignore it. It is an object so
-        // that whatever another tool stores here cannot make the whole tag unreadable.
+        // The product, e.g. "CF".
         public object? Subtype { get; set; }
         public string? ColorHex { get; set; }
         public string? Brand { get; set; }
+        // Only written if it is not 1.75 mm, which readers assume.
+        public object? Diameter { get; set; }
         public int? MinTemp { get; set; }
         public int? MaxTemp { get; set; }
         [JsonPropertyName("_sm_spool_id")]

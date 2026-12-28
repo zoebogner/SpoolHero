@@ -11,8 +11,9 @@ public class OfdImportTests
         "id,brand_id,name,material,density,max_print_temperature,min_print_temperature\n" +
         "f1,b1,RAPID PETG,PETG,1.29,250,220\n";
 
-    private static List<OfdVariant> Parse(string variantRows) => OfdCatalog.Parse(Brands, Filaments,
-        "id,uuid,filament_id,name,color_hex,moved_from\n" + variantRows);
+    private static List<OfdVariant> Parse(string variantRows, string sizeRows) => OfdCatalog.Parse(Brands, Filaments,
+        "id,uuid,filament_id,name,color_hex,moved_from\n" + variantRows,
+        "id,variant_id,filament_weight,diameter,empty_spool_weight,container_material,spool_refill\n" + sizeRows);
 
     private static FilamentMaterial Imported(string variantId, string? uuid = null) => new()
     {
@@ -31,7 +32,7 @@ public class OfdImportTests
     [Fact]
     public void Existing_material_is_filled_in_once_and_keeps_admin_values()
     {
-        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n"));
+        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", ""));
         var m = Imported("v1");
         m.ProductName = "My name";
 
@@ -44,7 +45,7 @@ public class OfdImportTests
     public void Renamed_variant_is_found_by_its_permanent_id()
     {
         var m = Imported("old-id", "u1");
-        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("new-id,u1,f1,Black,#000000,\n"), [m]));
+        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("new-id,u1,f1,Black,#000000,\n", ""), [m]));
         Assert.Same(m, match);
         OfdMaterialMerger.Fill(m, v);
         Assert.Equal("new-id", m.OfdVariantId);
@@ -53,7 +54,7 @@ public class OfdImportTests
     [Fact]
     public void Merged_variant_takes_over_the_old_material_only_if_it_has_none()
     {
-        var variants = Parse("v1,u1,f1,Black,#000000,\"[\"\"u0\"\"]\"\n");
+        var variants = Parse("v1,u1,f1,Black,#000000,\"[\"\"u0\"\"]\"\n", "");
         var old = Imported("v0", "u0");
         var current = Imported("v1", "u1");
 
@@ -71,17 +72,29 @@ public class OfdImportTests
     public void Reused_id_does_not_take_a_material_with_another_uuid(string rows)
     {
         var old = Imported("red", "u1");
-        var pairs = OfdMaterialMerger.Match(Parse(rows), [old]);
+        var pairs = OfdMaterialMerger.Match(Parse(rows, ""), [old]);
         Assert.Equal(2, pairs.Count);
         Assert.Same(old, pairs.Single(p => p.Variant.Uuid == "u1").Existing);
         Assert.Null(pairs.Single(p => p.Variant.Uuid == "u2").Existing);
+    }
+
+    [Theory]
+    [InlineData(Crimson + NewRed)]
+    [InlineData(NewRed + Crimson)]
+    public void Reused_id_does_not_take_a_material_in_another_width_either(string rows)
+    {
+        // Only sold in 2.85 mm by now, so the material is no match but still belongs to u1.
+        var old = Imported("red", "u1");
+        var pairs = OfdMaterialMerger.Match(Parse(rows, "s1,crimson,2300,2.85,,,\ns2,red,2300,2.85,,,\n"), [old]);
+        Assert.Equal("u1", pairs.Single(p => p.Existing == old).Variant.Uuid);
+        Assert.Equal(["u1", "u2"], pairs.Where(p => p.Existing == null).Select(p => p.Variant.Uuid).Order());
     }
 
     [Fact]
     public void Same_id_is_the_same_filament_if_ofd_no_longer_lists_the_old_uuid()
     {
         var old = Imported("red", "u0");
-        Assert.Same(old, OfdMaterialMerger.Match(Parse(Crimson + NewRed), [old]).Single(p => p.Variant.Uuid == "u2").Existing);
+        Assert.Same(old, OfdMaterialMerger.Match(Parse(Crimson + NewRed, ""), [old]).Single(p => p.Variant.Uuid == "u2").Existing);
     }
 
     [Theory]
@@ -95,7 +108,7 @@ public class OfdImportTests
             ["u2"] = NewRed
         };
         var old = Imported("red", "u0");
-        var pairs = OfdMaterialMerger.Match(Parse(rows[first] + rows[second]), [old]);
+        var pairs = OfdMaterialMerger.Match(Parse(rows[first] + rows[second], ""), [old]);
         Assert.Equal("u1", Assert.Single(pairs, p => p.Existing == old).Variant.Uuid);
     }
 
@@ -114,7 +127,7 @@ public class OfdImportTests
     {
         var v = Assert.Single(OfdCatalog.Parse(Brands,
             "id,brand_id,name,material,traits\nf1,b1,RAPID PETG,PETG,\"{\"\"matte\"\": true, \"\"abrasive\"\": true}\"\n",
-            "id,filament_id,name,traits\nv1,f1,Black,\"{\"\"high_flow\"\": true, \"\"matte\"\": false}\"\n"));
+            "id,filament_id,name,traits\nv1,f1,Black,\"{\"\"high_flow\"\": true, \"\"matte\"\": false}\"\n", ""));
         Assert.Equal(["abrasive", "high_flow"], v.Traits);
         Assert.Equal("abrasive,high_flow", OfdMaterialMerger.Create(v).Traits);
     }
@@ -124,8 +137,87 @@ public class OfdImportTests
     {
         var m = Imported("v1", "u1");
         m.Traits = "silk";
-        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n"));
+        var v = Assert.Single(Parse("v1,u1,f1,Black,#000000,\n", ""));
         Assert.True(OfdMaterialMerger.Fill(m, v));
         Assert.Null(m.Traits);
     }
+
+    private const string TwoWidths = "s1,v1,1000,1.75,153,,\ns2,v1,2300,2.85,,,\n";
+
+    [Fact]
+    public void Every_width_becomes_its_own_material()
+    {
+        var variants = Parse("v1,u1,f1,Black,#000000,\n", TwoWidths);
+        Assert.Equal([1.75m, 2.85m], variants.Select(OfdMaterialMerger.Create).Select(m => m.DiameterMm));
+    }
+
+    [Fact]
+    public void Existing_material_keeps_its_width_and_only_the_other_one_is_new()
+    {
+        var old = Imported("v1");
+        var pairs = OfdMaterialMerger.Match(Parse("v1,u1,f1,Black,#000000,\n", TwoWidths), [old]);
+        Assert.Same(old, pairs.Single(p => p.Variant.DiameterMm == 1.75m).Existing);
+        Assert.Null(pairs.Single(p => p.Variant.DiameterMm == 2.85m).Existing);
+
+        OfdMaterialMerger.Fill(old, pairs[0].Variant);
+        var other = OfdMaterialMerger.Create(pairs[1].Variant);
+        Assert.All(OfdMaterialMerger.Match([.. pairs.Select(p => p.Variant)], [other, old]),
+            p => Assert.False(OfdMaterialMerger.Fill(p.Existing!, p.Variant)));
+    }
+
+    [Fact]
+    public void Wrong_width_of_an_early_import_is_corrected()
+    {
+        var old = Imported("v1");
+        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n"), [old]));
+        Assert.Same(old, match);
+        OfdMaterialMerger.Fill(old, v);
+        Assert.Equal(2.85m, old.DiameterMm);
+    }
+
+    [Fact]
+    public void Width_an_admin_sets_back_is_not_corrected_again()
+    {
+        var variants = Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n");
+        var m = Imported("v1");
+        OfdMaterialMerger.Fill(m, variants[0]);
+        Assert.Equal(2.85m, m.DiameterMm);
+
+        m.DiameterMm = 1.75m;
+        OfdMaterialMerger.Fill(m, variants[0]);
+        Assert.Equal(1.75m, m.DiameterMm);
+
+        var (v, _) = Assert.Single(OfdMaterialMerger.Match(variants, [m]), p => p.Existing == m);
+        OfdMaterialMerger.Fill(m, v);
+        Assert.Equal(1.75m, m.DiameterMm);
+    }
+
+    [Fact]
+    public void Material_stays_1_75_if_ofd_stops_listing_that_width()
+    {
+        var old = Imported("v1", "u1");
+        var pairs = OfdMaterialMerger.Match(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n"), [old]);
+        Assert.Equal(2, pairs.Count);
+        Assert.Null(pairs[0].Existing);
+        OfdMaterialMerger.Fill(old, pairs[1].Variant);
+        Assert.Equal(1.75m, old.DiameterMm);
+    }
+
+    [Fact]
+    public void Width_rounded_by_an_admin_is_not_duplicated()
+    {
+        var m = Imported("v1", "u1");
+        m.DiameterMm = 3m;
+        var (v, match) = Assert.Single(OfdMaterialMerger.Match(Parse("v1,u1,f1,Black,#000000,\n", "s1,v1,2300,2.85,,,\n"), [m]));
+        Assert.Same(m, match);
+        OfdMaterialMerger.Fill(m, v);
+        Assert.Equal(3m, m.DiameterMm);
+    }
+
+    [Theory]
+    [InlineData(1.75, "")]
+    [InlineData(2.85, " 2.85 mm")]
+    [InlineData(0, "")]
+    public void Only_unusual_widths_are_named(double mm, string expected) =>
+        Assert.Equal(expected, MaterialNames.WidthSuffix((decimal)mm));
 }

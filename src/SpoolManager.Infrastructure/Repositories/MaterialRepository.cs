@@ -1,3 +1,4 @@
+using System.Globalization;
 using LinqToDB;
 using SpoolManager.Infrastructure.Data;
 using SpoolManager.Shared.Models;
@@ -51,13 +52,16 @@ public class MaterialRepository : IMaterialRepository
         foreach (var term in terms)
         {
             var t = term;
+            // "2.85" or "2.85mm" finds a width; 0 matches none.
+            var width = decimal.TryParse(t.Replace("mm", "", StringComparison.OrdinalIgnoreCase), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var d) ? d : 0;
             baseQuery = baseQuery.Where(m =>
                 m.Brand.Contains(t) || m.Type.Contains(t) || (m.ProductName != null && m.ProductName.Contains(t))
-                || (m.ColorName != null && m.ColorName.Contains(t)));
+                || (m.ColorName != null && m.ColorName.Contains(t)) || (width > 0 && m.DiameterMm == width));
         }
 
         return await baseQuery
-            .OrderBy(m => m.Brand).ThenBy(m => m.Type).ThenBy(m => m.ProductName)
+            .OrderBy(m => m.Brand).ThenBy(m => m.Type).ThenBy(m => m.ProductName).ThenBy(m => m.DiameterMm)
             .Take(limit)
             .ToListAsync();
     }

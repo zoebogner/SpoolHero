@@ -70,9 +70,9 @@ public class MaterialService
     }
 
     /// <summary>The material that fits the data of an OpenSpool tag best, or null.</summary>
-    public async Task<FilamentMaterialDto?> FindForTagAsync(string? brand, string? type, string? subtype, string? colorHex)
+    public async Task<FilamentMaterialDto?> FindForTagAsync(string? brand, string? type, string? subtype, string? colorHex, string? diameter)
     {
-        var query = string.Join("&", new[] { ("brand", brand), ("type", type), ("subtype", subtype), ("color", colorHex) }
+        var query = string.Join("&", new[] { ("brand", brand), ("type", type), ("subtype", subtype), ("color", colorHex), ("diameter", diameter) }
             .Where(p => !string.IsNullOrWhiteSpace(p.Item2)).Select(p => $"{p.Item1}={Uri.EscapeDataString(p.Item2!)}"));
         using var response = await _http.GetAsync($"api/materials/match?{query}");
         response.EnsureSuccessStatusCode();

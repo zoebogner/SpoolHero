@@ -6,6 +6,9 @@ namespace SpoolManager.Infrastructure.Services;
 /// <summary>Decides how OFD data ends up in SpoolHero's global materials.</summary>
 public static class OfdMaterialMerger
 {
+    /// <summary>"3 mm" filament is sold as 2.85 mm, so widths this close mean the same filament.</summary>
+    private const decimal SameWidthToleranceMm = 0.2m;
+
     public static FilamentMaterial Create(OfdVariant v)
     {
         return new FilamentMaterial
@@ -20,7 +23,7 @@ public static class OfdMaterialMerger
             MinTempCelsius = v.MinTemp,
             MaxTempCelsius = v.MaxTemp,
             BedTempCelsius = v.BedTemp,
-            DiameterMm = 1.75m,
+            DiameterMm = v.DiameterMm,
             DensityGCm3 = v.Density,
             DryTempCelsius = v.DryTemp,
             Traits = MaterialTraits.Serialize(v.Traits),
@@ -39,7 +42,12 @@ public static class OfdMaterialMerger
     /// </summary>
     public static bool Fill(FilamentMaterial m, OfdVariant v)
     {
-        var before = (m.ProductName, m.Traits, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+        var before = (m.ProductName, m.Traits, m.DiameterMm, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+
+        // Earlier imports stored 1.75 mm for everything, even for filament that only exists in 2.85 mm.
+        // Such rows have no UUID yet, so this correction happens once.
+        if (IsLegacy(m) && m.DiameterMm == OfdCatalog.DefaultDiameterMm)
+            m.DiameterMm = v.DiameterMm;
 
         if (string.IsNullOrWhiteSpace(m.ProductName))
             m.ProductName = v.ProductName;
@@ -50,14 +58,15 @@ public static class OfdMaterialMerger
         m.OfdVariantId = v.Id;
         m.OfdVariantUuid = v.Uuid ?? m.OfdVariantUuid;
 
-        return before != (m.ProductName, m.Traits, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
+        return before != (m.ProductName, m.Traits, m.DiameterMm, m.OfdFilamentId, m.OfdVariantId, m.OfdVariantUuid);
     }
 
     /// <summary>
     /// Pairs every variant with the material it was imported as, if there is one. A material is used at most once.
     /// The permanent UUID wins. The derived id is made of names, which OFD can give to another variant after a rename,
     /// so it only counts for materials without a UUID or with one that OFD no longer lists. UUIDs that OFD merged into
-    /// a variant come before the latter.
+    /// a variant come before the latter. Materials whose width OFD does not list are kept and only paired to fill in
+    /// missing details.
     /// </summary>
     public static List<(OfdVariant Variant, FilamentMaterial? Existing)> Match(
         IReadOnlyList<OfdVariant> variants, IReadOnlyList<FilamentMaterial> existing)
@@ -80,13 +89,33 @@ public static class OfdMaterialMerger
         }
 
         // Every pass runs over all variants, so the order of the CSV rows makes no difference.
-        Pass(v => v.Uuid == null ? [] : byUuid[v.Uuid]);
-        Pass(v => byId[v.Id].Where(IsLegacy));
-        Pass(v => v.MovedFrom.Where(id => !listed.Contains(id)).SelectMany(id => byUuid[id]));
-        Pass(v => byId[v.Id]
-            .Where(m => !IsLegacy(m) && !listed.Contains(m.OfdVariantUuid!) && !merged.Contains(m.OfdVariantUuid!)));
+        IEnumerable<FilamentMaterial> Same(OfdVariant v) => v.Uuid == null ? [] : byUuid[v.Uuid];
+        IEnumerable<FilamentMaterial> Legacy(OfdVariant v) => byId[v.Id].Where(IsLegacy);
+        IEnumerable<FilamentMaterial> Merged(OfdVariant v) =>
+            v.MovedFrom.Where(id => !listed.Contains(id)).SelectMany(id => byUuid[id]);
+        IEnumerable<FilamentMaterial> Delisted(OfdVariant v) => byId[v.Id]
+            .Where(m => !IsLegacy(m) && !listed.Contains(m.OfdVariantUuid!) && !merged.Contains(m.OfdVariantUuid!));
 
-        return variants.Select((v, i) => (v, result[i])).ToList();
+        static bool Close(FilamentMaterial m, OfdVariant v) => Math.Abs(m.DiameterMm - v.DiameterMm) <= SameWidthToleranceMm;
+
+        Pass(v => Same(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Same(v).Where(m => Close(m, v)));
+        Pass(v => Legacy(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Merged(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Delisted(v).Where(m => m.DiameterMm == v.DiameterMm));
+        Pass(v => Legacy(v).Where(m => Close(m, v) || m.DiameterMm == OfdCatalog.DefaultDiameterMm));
+        Pass(v => Delisted(v).Where(m => Close(m, v)));
+
+        var pairs = variants.Select((v, i) => (Variant: v, Existing: result[i])).ToList();
+        foreach (var rest in new[] { Same, Legacy, Delisted })
+        {
+            foreach (var v in variants.DistinctBy(v => v.Id))
+            {
+                foreach (var m in rest(v).Where(m => used.Add(m.Id)))
+                    pairs.Add((v with { DiameterMm = m.DiameterMm }, m));
+            }
+        }
+        return pairs;
     }
 
     /// <summary>Imported before SpoolHero stored OFD's permanent id.</summary>
