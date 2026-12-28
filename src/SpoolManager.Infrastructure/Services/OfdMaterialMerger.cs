@@ -91,6 +91,7 @@ public static class OfdMaterialMerger
         var byId = existing.Where(m => !string.IsNullOrEmpty(m.OfdVariantId)).ToLookup(m => m.OfdVariantId!);
         var listed = variants.Select(v => v.Uuid).OfType<string>().ToHashSet();
         var merged = variants.SelectMany(v => v.MovedFrom).ToHashSet();
+        var widths = variants.ToLookup(v => v.Id);
         var used = new HashSet<Guid>();
         var result = new FilamentMaterial?[variants.Count];
 
@@ -112,6 +113,9 @@ public static class OfdMaterialMerger
         IEnumerable<FilamentMaterial> Delisted(OfdVariant v) => byId[v.Id]
             .Where(m => !IsLegacy(m) && !listed.Contains(m.OfdVariantUuid!) && !merged.Contains(m.OfdVariantUuid!));
 
+        // Earlier imports stored 1.75 mm for everything, so it is only wrong if OFD does not list it.
+        bool WrongWidth(FilamentMaterial m, OfdVariant v) => IsLegacy(m) && m.DiameterMm == OfdCatalog.DefaultDiameterMm
+            && widths[v.Id].All(w => w.DiameterMm != m.DiameterMm);
         static bool Close(FilamentMaterial m, OfdVariant v) => Math.Abs(m.DiameterMm - v.DiameterMm) <= SameWidthToleranceMm;
 
         Pass(v => Same(v).Where(m => m.DiameterMm == v.DiameterMm));
@@ -119,7 +123,7 @@ public static class OfdMaterialMerger
         Pass(v => Legacy(v).Where(m => m.DiameterMm == v.DiameterMm));
         Pass(v => Merged(v).Where(m => m.DiameterMm == v.DiameterMm));
         Pass(v => Delisted(v).Where(m => m.DiameterMm == v.DiameterMm));
-        Pass(v => Legacy(v).Where(m => Close(m, v) || m.DiameterMm == OfdCatalog.DefaultDiameterMm));
+        Pass(v => Legacy(v).Where(m => Close(m, v) || WrongWidth(m, v)));
         Pass(v => Delisted(v).Where(m => Close(m, v)));
 
         var pairs = variants.Select((v, i) => (Variant: v, Existing: result[i])).ToList();
@@ -127,8 +131,10 @@ public static class OfdMaterialMerger
         {
             foreach (var v in variants.DistinctBy(v => v.Id))
             {
+                // Overlapping syncs could import a variant several times. The copies are treated like the first one.
                 foreach (var m in rest(v).Where(m => used.Add(m.Id)))
-                    pairs.Add((v with { DiameterMm = m.DiameterMm, Sizes = [] }, m));
+                    pairs.Add((widths[v.Id].FirstOrDefault(w => w.DiameterMm == m.DiameterMm || WrongWidth(m, w))
+                        ?? v with { DiameterMm = m.DiameterMm, Sizes = [] }, m));
             }
         }
         return pairs;
